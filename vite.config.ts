@@ -7,7 +7,7 @@ import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
-    base: '/Ilhamify-o.1/',
+    base: '/',
     plugins: [
       react(),
       tailwindcss(),

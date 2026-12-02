@@ -40,7 +40,7 @@ export function PWAInstallGuideContent({
     const targetUrl =
       typeof window !== 'undefined'
         ? window.location.href
-        : 'https://tamim311mbt-ai.github.io/Ilhamify-o.1/';
+        : 'https://ilhamify.github.io/';
     const ok = await copyTextToClipboard(targetUrl);
     if (ok) {
       setCopied(true);
