@@ -1,7 +1,14 @@
 import { Eye } from 'lucide-react';
+import { CAPTIONS_LIBRARY } from '../data/captions';
 import { useVisitorCount } from '../hooks/useVisitorCount';
 import { toBanglaNumber } from '../utils/banglaDigits';
 import { ScrollReveal } from './ScrollReveal';
+
+const ROUNDED_CAPTION_COUNT =
+  CAPTIONS_LIBRARY.length >= 50
+    ? Math.floor(CAPTIONS_LIBRARY.length / 50) * 50
+    : CAPTIONS_LIBRARY.length;
+const FOOTER_CAPTION_COUNT_LABEL = `${toBanglaNumber(ROUNDED_CAPTION_COUNT)}+`;
 
 const CREATOR_NAME = 'Motasim Billah Tamim';
 const CREATOR_FACEBOOK_URL = 'https://www.facebook.com/pixelmbt';
@@ -29,7 +36,7 @@ export function SiteFooter() {
               ·
             </span>
             <span className="hidden sm:inline">
-              ৬৫০+ বাংলা ক্যাপশন · কোট কার্ড · ৯:১৬ রিল ভিডিও
+              {FOOTER_CAPTION_COUNT_LABEL} বাংলা ক্যাপশন · কোট কার্ড · ৯:১৬ রিল ভিডিও
             </span>
           </div>
 
