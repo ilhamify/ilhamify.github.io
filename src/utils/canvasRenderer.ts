@@ -2,10 +2,13 @@ import {
   BackgroundTheme,
   BrandKitState,
   CardSettings,
+  OverlayMode,
   ReelSettings,
+  TextShadowStrength,
   TypographyPreset,
   WatermarkPosition,
 } from '../types/studio';
+import { getCachedVisualSceneEngine } from './sceneLoader';
 
 export interface RenderCardInput {
   ctx: CanvasRenderingContext2D;
@@ -18,6 +21,7 @@ export interface RenderCardInput {
   settings: CardSettings;
   brandKit: BrandKitState;
   logoImage: HTMLImageElement | null;
+  backgroundImage?: HTMLImageElement | null;
 }
 
 export interface RenderReelFrameInput {
@@ -31,15 +35,48 @@ export interface RenderReelFrameInput {
   settings: ReelSettings;
   brandKit: BrandKitState;
   logoImage: HTMLImageElement | null;
+  backgroundImage?: HTMLImageElement | null;
   progress: number;
+}
+
+function drawCoverImage(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  img: HTMLImageElement,
+  zoomScale = 1,
+  panOffsetX = 0
+) {
+  const imgW = img.naturalWidth || width;
+  const imgH = img.naturalHeight || height;
+  const baseScale = Math.max(width / imgW, height / imgH) * zoomScale;
+  const drawW = imgW * baseScale;
+  const drawH = imgH * baseScale;
+  const drawX = (width - drawW) / 2 + panOffsetX;
+  const drawY = (height - drawH) / 2;
+
+  ctx.save();
+  ctx.drawImage(img, drawX, drawY, drawW, drawH);
+  ctx.restore();
 }
 
 function drawBackground(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  theme: BackgroundTheme
+  theme: BackgroundTheme,
+  progress = 0.25,
+  isAnimated = false,
+  backgroundImage: HTMLImageElement | null = null
 ) {
+  if (backgroundImage && backgroundImage.naturalWidth > 0) {
+    const p = isAnimated ? ((progress % 1) + 1) % 1 : 0;
+    const zoom = isAnimated ? 1.03 + 0.035 * (0.5 - 0.5 * Math.cos(p * Math.PI * 2)) : 1;
+    const panX = isAnimated ? Math.sin(p * Math.PI * 2) * width * 0.015 : 0;
+    drawCoverImage(ctx, width, height, backgroundImage, zoom, panX);
+    return;
+  }
+
   if (theme.kind === 'solid' || theme.colors.length === 1) {
     ctx.fillStyle = theme.colors[0];
     ctx.fillRect(0, 0, width, height);
@@ -92,6 +129,14 @@ function drawBackground(
     ctx.fillRect(0, 0, width, height);
   }
 
+  // ভিজ্যুয়াল/লুপ সিন লেজি ইঞ্জিন থেকে ড্র করা
+  if (theme.scenePresetId) {
+    const engine = getCachedVisualSceneEngine();
+    if (engine) {
+      engine.renderVisualScene(ctx, width, height, theme.scenePresetId, progress, isAnimated);
+    }
+  }
+
   const vignette = ctx.createRadialGradient(
     width * 0.5,
     height * 0.45,
@@ -104,6 +149,112 @@ function drawBackground(
   vignette.addColorStop(1, theme.isDark ? 'rgba(0, 0, 0, 0.28)' : 'rgba(15, 23, 42, 0.04)');
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, width, height);
+}
+
+function drawContrastScrim(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  theme: BackgroundTheme,
+  overlayMode: OverlayMode,
+  overlayOpacity: number,
+  hasVisualOrImage: boolean
+) {
+  if (overlayMode === 'none') return;
+
+  let resolvedTone: 'dark' | 'light' | null = null;
+  let resolvedAlpha = Math.max(0, Math.min(0.82, overlayOpacity));
+
+  if (overlayMode === 'dark' || overlayMode === 'light') {
+    resolvedTone = overlayMode;
+  } else if (hasVisualOrImage) {
+    if (theme.defaultOverlay) {
+      resolvedTone = theme.defaultOverlay.mode;
+    } else {
+      resolvedTone = 'dark';
+    }
+  }
+
+  if (!resolvedTone || resolvedAlpha <= 0.005) return;
+
+  ctx.save();
+  if (resolvedTone === 'dark') {
+    // মধ্যভাগের টেক্সট অঞ্চলে একটু বেশি স্পষ্টতা ও ওপরে-নিচে নরম ডার্ক স্ক্রিম
+    const centerScrim = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.5,
+      width * 0.08,
+      width * 0.5,
+      height * 0.5,
+      Math.max(width, height) * 0.72
+    );
+    centerScrim.addColorStop(0, `rgba(6, 13, 15, ${(resolvedAlpha * 1.15).toFixed(3)})`);
+    centerScrim.addColorStop(0.65, `rgba(6, 13, 15, ${(resolvedAlpha * 0.82).toFixed(3)})`);
+    centerScrim.addColorStop(1, `rgba(6, 13, 15, ${(resolvedAlpha * 0.55).toFixed(3)})`);
+    ctx.fillStyle = centerScrim;
+    ctx.fillRect(0, 0, width, height);
+  } else {
+    const centerScrim = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.5,
+      width * 0.08,
+      width * 0.5,
+      height * 0.5,
+      Math.max(width, height) * 0.72
+    );
+    centerScrim.addColorStop(0, `rgba(252, 252, 250, ${(resolvedAlpha * 1.18).toFixed(3)})`);
+    centerScrim.addColorStop(0.65, `rgba(250, 251, 251, ${(resolvedAlpha * 0.8).toFixed(3)})`);
+    centerScrim.addColorStop(1, `rgba(248, 250, 250, ${(resolvedAlpha * 0.45).toFixed(3)})`);
+    ctx.fillStyle = centerScrim;
+    ctx.fillRect(0, 0, width, height);
+  }
+  ctx.restore();
+}
+
+function applyTextShadow(
+  ctx: CanvasRenderingContext2D,
+  strength: TextShadowStrength,
+  textColor: string,
+  scale: number
+) {
+  if (strength === 'none') {
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+    return;
+  }
+
+  const isLightInk = isLightColorHex(textColor);
+  if (strength === 'soft') {
+    ctx.shadowColor = isLightInk ? 'rgba(0, 0, 0, 0.36)' : 'rgba(255, 255, 255, 0.48)';
+    ctx.shadowBlur = Math.max(4, 12 * scale);
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = Math.max(1, 2 * scale);
+  } else {
+    ctx.shadowColor = isLightInk ? 'rgba(0, 0, 0, 0.68)' : 'rgba(255, 255, 255, 0.78)';
+    ctx.shadowBlur = Math.max(8, 24 * scale);
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = Math.max(2, 4 * scale);
+  }
+}
+
+function isLightColorHex(hex: string): boolean {
+  const clean = hex.replace('#', '').trim();
+  if (clean.length !== 6 && clean.length !== 3) return true;
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  if ([r, g, b].some(Number.isNaN)) return true;
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.55;
 }
 
 // বাংলা যুক্তবর্ণ ও মাত্রা ঠিক রাখতে Grapheme-সচেতন লাইন র‍্যাপিং
@@ -174,7 +325,8 @@ function drawWatermarks(
   theme: BackgroundTheme,
   brandKit: BrandKitState,
   logoImage: HTMLImageElement | null,
-  textColorOverride?: string | null
+  textColorOverride?: string | null,
+  textShadow: TextShadowStrength = 'none'
 ) {
   const scale = width / 1080;
   const marginX = 76 * scale;
@@ -223,6 +375,9 @@ function drawWatermarks(
     ctx.font = `500 ${handleFontSize}px "Anek Bangla", "Noto Sans Bengali", sans-serif`;
     ctx.fillStyle = activeColor;
     ctx.globalAlpha = Math.max(0.15, Math.min(1, brandKit.handleOpacity));
+    if (textShadow !== 'none') {
+      applyTextShadow(ctx, 'soft', activeColor, scale);
+    }
 
     let x = marginX;
     let y = marginY + handleFontSize * 0.8;
@@ -270,15 +425,34 @@ export function renderQuoteCard({
   settings,
   brandKit,
   logoImage,
+  backgroundImage = null,
 }: RenderCardInput) {
   ctx.clearRect(0, 0, width, height);
-  drawBackground(ctx, width, height, theme);
+  const hasCustomImage = Boolean(backgroundImage && backgroundImage.naturalWidth > 0);
+  const hasVisualOrImage = hasCustomImage || Boolean(theme.scenePresetId);
+
+  drawBackground(ctx, width, height, theme, 0.25, false, backgroundImage);
+  drawContrastScrim(
+    ctx,
+    width,
+    height,
+    theme,
+    settings.overlayMode,
+    settings.overlayOpacity,
+    hasVisualOrImage
+  );
 
   const scale = width / 1080;
   const paddingX = 112 * scale;
   const maxTextWidth = width - paddingX * 2;
   const maxContentHeight = height * 0.62;
-  const primaryTextColor = settings.customTextColor || theme.textColor;
+  const primaryTextColor =
+    settings.customTextColor || (hasCustomImage ? '#FFFFFF' : theme.textColor);
+  const accentResolved = settings.customTextColor
+    ? isLightColorHex(settings.customTextColor)
+      ? '#5EEAD4'
+      : '#385454'
+    : theme.accentColor;
 
   const displayCaption =
     caption.trim() || 'আপনার কোট কার্ড দেখতে এখানে একটি বাংলা ক্যাপশন লিখুন বা নির্বাচন করুন।';
@@ -315,8 +489,8 @@ export function renderQuoteCard({
     ctx.save();
     const qSize = Math.round(92 * scale);
     ctx.font = `600 ${qSize}px "Noto Serif Bengali", Georgia, serif`;
-    ctx.fillStyle = theme.accentColor;
-    ctx.globalAlpha = 0.42;
+    ctx.fillStyle = accentResolved;
+    ctx.globalAlpha = 0.48;
     ctx.textBaseline = 'alphabetic';
     if (settings.textAlign === 'center') {
       ctx.textAlign = 'center';
@@ -333,6 +507,7 @@ export function renderQuoteCard({
   ctx.fillStyle = primaryTextColor;
   ctx.textBaseline = 'top';
   ctx.textAlign = settings.textAlign === 'center' ? 'center' : 'left';
+  applyTextShadow(ctx, settings.textShadow, primaryTextColor, scale);
   const textX = settings.textAlign === 'center' ? width / 2 : paddingX;
 
   lines.forEach((line, idx) => {
@@ -347,8 +522,8 @@ export function renderQuoteCard({
     const lineW = 84 * scale;
     const lineX = settings.textAlign === 'center' ? (width - lineW) / 2 : paddingX;
     ctx.save();
-    ctx.fillStyle = theme.accentColor;
-    ctx.globalAlpha = 0.72;
+    ctx.fillStyle = accentResolved;
+    ctx.globalAlpha = 0.78;
     ctx.fillRect(lineX, cursorY, lineW, Math.max(2, 3 * scale));
     ctx.restore();
     cursorY += 26 * scale;
@@ -359,10 +534,15 @@ export function renderQuoteCard({
   if (hasAttribution) {
     ctx.save();
     ctx.font = `500 ${attrFontSize}px "Anek Bangla", "Noto Sans Bengali", sans-serif`;
-    ctx.fillStyle = settings.customTextColor ? primaryTextColor : theme.mutedColor;
-    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = settings.customTextColor
+      ? primaryTextColor
+      : hasCustomImage
+        ? '#E2E8F0'
+        : theme.mutedColor;
+    ctx.globalAlpha = 0.92;
     ctx.textBaseline = 'top';
     ctx.textAlign = settings.textAlign === 'center' ? 'center' : 'left';
+    applyTextShadow(ctx, settings.textShadow, primaryTextColor, scale);
     ctx.fillText(attribution.trim(), textX, cursorY);
     ctx.restore();
   }
@@ -374,7 +554,8 @@ export function renderQuoteCard({
     theme,
     brandKit,
     logoImage,
-    settings.customTextColor
+    primaryTextColor,
+    settings.textShadow
   );
 }
 
@@ -397,15 +578,37 @@ export function renderReelFrame({
   settings,
   brandKit,
   logoImage,
+  backgroundImage = null,
   progress,
 }: RenderReelFrameInput) {
   ctx.clearRect(0, 0, width, height);
-  drawBackground(ctx, width, height, theme);
+  const hasCustomImage = Boolean(backgroundImage && backgroundImage.naturalWidth > 0);
+  const hasVisualOrImage = hasCustomImage || Boolean(theme.scenePresetId);
+
+  drawBackground(ctx, width, height, theme, progress, true, backgroundImage);
+  drawContrastScrim(
+    ctx,
+    width,
+    height,
+    theme,
+    settings.overlayMode,
+    settings.overlayOpacity,
+    hasVisualOrImage
+  );
 
   const scale = width / 1080;
   const clampedP = Math.max(0, Math.min(1, progress));
   const wave = Math.sin(clampedP * Math.PI * 2);
   const cosWave = Math.cos(clampedP * Math.PI * 2);
+
+  const primaryTextColor =
+    settings.customTextColor || (hasCustomImage ? '#FFFFFF' : theme.textColor);
+  const isLightInk = isLightColorHex(primaryTextColor);
+  const accentResolved = settings.customTextColor
+    ? isLightInk
+      ? '#5EEAD4'
+      : '#385454'
+    : theme.accentColor;
 
   ctx.save();
   if (settings.motionStyle === 'drift') {
@@ -473,7 +676,7 @@ export function renderReelFrame({
 
   if (settings.showParticles) {
     ctx.save();
-    ctx.fillStyle = theme.accentColor;
+    ctx.fillStyle = accentResolved;
     for (const p of PARTICLE_SEEDS) {
       const py = ((p.y - clampedP * p.speed * 0.25 + 1) % 1) * height;
       const px = (p.x + Math.sin(clampedP * Math.PI * 2 + p.y * 6) * 0.025) * width;
@@ -525,9 +728,10 @@ export function renderReelFrame({
   const textX = settings.textAlign === 'center' ? width / 2 : paddingX;
 
   ctx.font = `${typography.fontWeight} ${fontSize}px ${typography.fontFamily}`;
-  ctx.fillStyle = theme.textColor;
+  ctx.fillStyle = primaryTextColor;
   ctx.textBaseline = 'top';
   ctx.textAlign = settings.textAlign === 'center' ? 'center' : 'left';
+  applyTextShadow(ctx, settings.textShadow, primaryTextColor, scale);
 
   lines.forEach((line, idx) => {
     let lineAlpha = 1;
@@ -563,22 +767,36 @@ export function renderReelFrame({
     const divX = settings.textAlign === 'center' ? (width - divW) / 2 : paddingX;
 
     ctx.save();
-    ctx.globalAlpha = attrAlpha * 0.72;
-    ctx.fillStyle = theme.accentColor;
+    ctx.globalAlpha = attrAlpha * 0.78;
+    ctx.fillStyle = accentResolved;
     ctx.fillRect(divX, divY, divW, Math.max(2, 3 * scale));
 
-    ctx.globalAlpha = attrAlpha * 0.9;
+    ctx.globalAlpha = attrAlpha * 0.92;
     ctx.font = `500 ${attrFontSize}px "Anek Bangla", "Noto Sans Bengali", sans-serif`;
-    ctx.fillStyle = theme.mutedColor;
+    ctx.fillStyle = settings.customTextColor
+      ? primaryTextColor
+      : hasCustomImage
+        ? '#E2E8F0'
+        : theme.mutedColor;
     ctx.textBaseline = 'top';
     ctx.textAlign = settings.textAlign === 'center' ? 'center' : 'left';
+    applyTextShadow(ctx, settings.textShadow, primaryTextColor, scale);
     ctx.fillText(attribution.trim(), textX, divY + 24 * scale);
     ctx.restore();
   }
 
   ctx.restore();
 
-  drawWatermarks(ctx, width, height, theme, brandKit, logoImage);
+  drawWatermarks(
+    ctx,
+    width,
+    height,
+    theme,
+    brandKit,
+    logoImage,
+    primaryTextColor,
+    settings.textShadow
+  );
 
   // নিচে মসৃণ প্রগ্রেস বার: ক্যাপশন অ্যানিমেশন শেষ হলেও পুরো দৈর্ঘ্য জুড়ে ফ্রেম পরিবর্তন নিশ্চিত করে
   const barHeight = Math.max(4, Math.round(6 * scale));
@@ -586,17 +804,23 @@ export function renderReelFrame({
   const fillWidth = Math.max(2 * scale, width * clampedP);
 
   ctx.save();
-  ctx.fillStyle = theme.isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.12)';
+  ctx.fillStyle = isLightInk ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.14)';
   ctx.fillRect(0, barY, width, barHeight);
 
   ctx.globalAlpha = 0.92;
-  ctx.fillStyle = theme.accentColor;
+  ctx.fillStyle = accentResolved;
   ctx.fillRect(0, barY, fillWidth, barHeight);
 
   ctx.globalAlpha = 0.75;
-  ctx.fillStyle = theme.textColor;
+  ctx.fillStyle = primaryTextColor;
   ctx.beginPath();
-  ctx.arc(Math.min(width - barHeight * 0.6, fillWidth), barY + barHeight / 2, barHeight * 0.65, 0, Math.PI * 2);
+  ctx.arc(
+    Math.min(width - barHeight * 0.6, fillWidth),
+    barY + barHeight / 2,
+    barHeight * 0.65,
+    0,
+    Math.PI * 2
+  );
   ctx.fill();
   ctx.restore();
 }

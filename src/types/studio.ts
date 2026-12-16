@@ -48,9 +48,53 @@ export interface TypographyPreset {
   lineHeightRatio: number;
 }
 
+export type BackgroundCategory =
+  | 'solid'
+  | 'gradient'
+  | 'sky'
+  | 'nature'
+  | 'mosque'
+  | 'pattern'
+  | 'wisdom';
+
+export type VisualSceneId =
+  | 'sky-fajr-clouds'
+  | 'sky-daylight-breeze'
+  | 'sky-twilight-horizon'
+  | 'sky-night-crescent'
+  | 'sky-golden-dawn-clouds'
+  | 'sky-soft-dusk-drift'
+  | 'sky-serene-white-clouds'
+  | 'sky-deep-starry-night'
+  | 'nature-misty-hills'
+  | 'nature-calm-lake'
+  | 'nature-botanical-sage'
+  | 'nature-rain-forest'
+  | 'nature-raindrops-leaf'
+  | 'nature-misty-valley'
+  | 'nature-river-shore'
+  | 'nature-desert-dunes'
+  | 'mosque-fajr-dome'
+  | 'mosque-golden-arch'
+  | 'mosque-midnight-crescent'
+  | 'mosque-ivory-arch'
+  | 'mosque-minimal-silhouette'
+  | 'mosque-fajr-courtyard'
+  | 'mosque-evening-lamp'
+  | 'pattern-islamic-geometry'
+  | 'pattern-crescent-star-frame'
+  | 'wisdom-open-book-glow'
+  | 'wisdom-first-sunrise'
+  | 'wisdom-horizon-path';
+
+export type OverlayMode = 'auto' | 'dark' | 'light' | 'none';
+
+export type TextShadowStrength = 'none' | 'soft' | 'strong';
+
 export interface BackgroundTheme {
   id: string;
   name: string;
+  category: BackgroundCategory;
   kind: 'solid' | 'gradient' | 'radial';
   colors: string[];
   stops?: number[];
@@ -61,12 +105,19 @@ export interface BackgroundTheme {
     y: number;
     radius?: number;
   };
+  scenePresetId?: VisualSceneId;
+  assetUrl?: string;
+  defaultOverlay?: {
+    mode: 'dark' | 'light';
+    opacity: number;
+  };
   textColor: string;
   mutedColor: string;
   accentColor: string;
   glowColor: string;
   isDark: boolean;
   isPremium?: boolean;
+  isNew?: boolean;
 }
 
 export type WatermarkPosition =
@@ -98,6 +149,10 @@ export interface CardSettings {
   showQuoteMark: boolean;
   showDivider: boolean;
   customTextColor: string | null;
+  customBgUrl: string | null;
+  overlayMode: OverlayMode;
+  overlayOpacity: number;
+  textShadow: TextShadowStrength;
 }
 
 export type ReelMotionStyle = 'drift' | 'breathing' | 'kinetic' | 'horizon';
@@ -113,4 +168,9 @@ export interface ReelSettings {
   textAlign: 'center' | 'left';
   showParticles: boolean;
   resolution: '720p' | '1080p';
+  customTextColor: string | null;
+  customBgUrl: string | null;
+  overlayMode: OverlayMode;
+  overlayOpacity: number;
+  textShadow: TextShadowStrength;
 }

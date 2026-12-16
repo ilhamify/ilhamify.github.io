@@ -11,9 +11,10 @@ import {
 } from 'lucide-react';
 import { ASPECT_RATIOS, BACKGROUND_THEMES, TYPOGRAPHY_PRESETS } from '../data/themes';
 import { useLoadedImage } from '../hooks/useLoadedImage';
-import { BrandKitState, CardSettings } from '../types/studio';
+import { BackgroundTheme, BrandKitState, CardSettings } from '../types/studio';
 import { toBanglaNumber } from '../utils/banglaDigits';
 import { renderQuoteCard } from '../utils/canvasRenderer';
+import { getCachedVisualSceneEngine, loadVisualSceneEngine } from '../utils/sceneLoader';
 import { ScrollReveal } from './ScrollReveal';
 import { ThemeSelectorGrid } from './ThemeSelectorGrid';
 
@@ -49,9 +50,14 @@ export function CardStudioView({
     showQuoteMark: true,
     showDivider: true,
     customTextColor: null,
+    customBgUrl: null,
+    overlayMode: 'auto',
+    overlayOpacity: 0,
+    textShadow: 'none',
   });
 
   const [downloaded, setDownloaded] = useState(false);
+  const [sceneEngineTick, setSceneEngineTick] = useState(0);
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
   const [stageScope, animateStage] = useAnimate();
   const isFirstRenderRef = useRef(true);
@@ -67,10 +73,27 @@ export function CardStudioView({
     [settings.themeId]
   );
 
+  const backgroundImage = useLoadedImage(settings.customBgUrl || theme.assetUrl || null);
+
   const typography = useMemo(
     () => TYPOGRAPHY_PRESETS.find((t) => t.id === settings.typographyId) ?? TYPOGRAPHY_PRESETS[0],
     [settings.typographyId]
   );
+
+  useEffect(() => {
+    if (!theme.scenePresetId || getCachedVisualSceneEngine()) return;
+    let cancelled = false;
+    loadVisualSceneEngine()
+      .then(() => {
+        if (!cancelled) {
+          setSceneEngineTick((n) => n + 1);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [theme.scenePresetId]);
 
   useEffect(() => {
     const canvas = previewCanvasRef.current;
@@ -93,6 +116,7 @@ export function CardStudioView({
         settings,
         brandKit,
         logoImage,
+        backgroundImage,
       });
     };
 
@@ -100,7 +124,18 @@ export function CardStudioView({
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(draw);
     }
-  }, [aspectSpec, caption, attribution, theme, typography, settings, brandKit, logoImage]);
+  }, [
+    aspectSpec,
+    caption,
+    attribution,
+    theme,
+    typography,
+    settings,
+    brandKit,
+    logoImage,
+    backgroundImage,
+    sceneEngineTick,
+  ]);
 
   // অনুপাত, থিম বা ফন্ট বদলালে মসৃণ কম্পোজিটর অ্যানিমেশন
   useEffect(() => {
@@ -114,9 +149,58 @@ export function CardStudioView({
       { opacity: [0.76, 1], scale: [0.975, 1] },
       { duration: 0.18, ease: [0.16, 1, 0.3, 1] }
     );
-  }, [settings.aspectRatio, settings.themeId, settings.typographyId, settings.textAlign, animateStage, stageScope]);
+  }, [
+    settings.aspectRatio,
+    settings.themeId,
+    settings.customBgUrl,
+    settings.typographyId,
+    settings.textAlign,
+    animateStage,
+    stageScope,
+  ]);
 
-  const handleDownloadPng = () => {
+  const handleSelectTheme = (nextTheme: BackgroundTheme) => {
+    const isVisual = Boolean(nextTheme.scenePresetId || nextTheme.assetUrl);
+    setSettings((s) => ({
+      ...s,
+      themeId: nextTheme.id,
+      customBgUrl: null,
+      customTextColor: null,
+      overlayMode: 'auto',
+      overlayOpacity: isVisual ? nextTheme.defaultOverlay?.opacity ?? 0.24 : 0,
+      textShadow: isVisual ? 'soft' : 'none',
+    }));
+  };
+
+  const handleSelectCustomBg = (dataUrl: string | null) => {
+    setSettings((s) => {
+      if (dataUrl) {
+        return {
+          ...s,
+          customBgUrl: dataUrl,
+          customTextColor: '#FFFFFF',
+          overlayMode: 'dark',
+          overlayOpacity: 0.35,
+          textShadow: 'soft',
+        };
+      }
+      const isVisual = Boolean(theme.scenePresetId || theme.assetUrl);
+      return {
+        ...s,
+        customBgUrl: null,
+        customTextColor: null,
+        overlayMode: 'auto',
+        overlayOpacity: isVisual ? theme.defaultOverlay?.opacity ?? 0.24 : 0,
+        textShadow: isVisual ? 'soft' : 'none',
+      };
+    });
+  };
+
+  const handleDownloadPng = async () => {
+    if (theme.scenePresetId && !getCachedVisualSceneEngine()) {
+      await loadVisualSceneEngine().catch(() => {});
+    }
+
     const offscreen = document.createElement('canvas');
     offscreen.width = aspectSpec.width;
     offscreen.height = aspectSpec.height;
@@ -134,6 +218,7 @@ export function CardStudioView({
       settings,
       brandKit,
       logoImage,
+      backgroundImage,
     });
 
     offscreen.toBlob((blob) => {
@@ -221,7 +306,7 @@ export function CardStudioView({
               কার্ড মেকার
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              কার্ডের অনুপাত, রঙের গ্রেডিয়েন্ট, বাংলা ফন্ট ও আপনার কাস্টম লোগো সাজিয়ে নিন।
+              কার্ডের অনুপাত, দৃশ্যপট বা রঙের ব্যাকগ্রাউন্ড, বাংলা ফন্ট ও আপনার কাস্টম লোগো সাজিয়ে নিন।
             </p>
           </div>
 
@@ -281,13 +366,25 @@ export function CardStudioView({
             </section>
           </ScrollReveal>
 
-          {/* ব্যাকগ্রাউন্ড ও গ্রেডিয়েন্ট */}
+          {/* ব্যাকগ্রাউন্ড ও দৃশ্যপট */}
           <ScrollReveal delayMs={70}>
             <ThemeSelectorGrid
               selectedThemeId={settings.themeId}
               activeTheme={theme}
-              onSelectTheme={(themeId) =>
-                setSettings((s) => ({ ...s, themeId, customTextColor: null }))
+              onSelectTheme={handleSelectTheme}
+              customBgUrl={settings.customBgUrl}
+              onSelectCustomBg={handleSelectCustomBg}
+              overlayMode={settings.overlayMode}
+              overlayOpacity={settings.overlayOpacity}
+              textShadow={settings.textShadow}
+              customTextColor={settings.customTextColor}
+              onChangeOverlayMode={(overlayMode) => setSettings((s) => ({ ...s, overlayMode }))}
+              onChangeOverlayOpacity={(overlayOpacity) =>
+                setSettings((s) => ({ ...s, overlayOpacity }))
+              }
+              onChangeTextShadow={(textShadow) => setSettings((s) => ({ ...s, textShadow }))}
+              onChangeCustomTextColor={(customTextColor) =>
+                setSettings((s) => ({ ...s, customTextColor }))
               }
             />
           </ScrollReveal>

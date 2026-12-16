@@ -21,6 +21,7 @@ import {
 import { BACKGROUND_THEMES, TYPOGRAPHY_PRESETS } from '../data/themes';
 import { useLoadedImage } from '../hooks/useLoadedImage';
 import {
+  BackgroundTheme,
   BrandKitState,
   ReelDuration,
   ReelMotionStyle,
@@ -30,6 +31,11 @@ import { formatBanglaSeconds, toBanglaNumber } from '../utils/banglaDigits';
 import { renderReelFrame } from '../utils/canvasRenderer';
 import { fixWebmDuration } from '../utils/fixWebmDuration';
 import { exportReelMp4 } from '../utils/mp4Exporter';
+import {
+  getCachedVisualSceneEngine,
+  loadBackgroundImageAsset,
+  loadVisualSceneEngine,
+} from '../utils/sceneLoader';
 import { ScrollReveal } from './ScrollReveal';
 import { ThemeSelectorGrid } from './ThemeSelectorGrid';
 
@@ -104,10 +110,16 @@ export function ReelMakerView({
     textAlign: 'center',
     showParticles: true,
     resolution: '720p',
+    customTextColor: null,
+    customBgUrl: null,
+    overlayMode: 'auto',
+    overlayOpacity: 0,
+    textShadow: 'none',
   });
 
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [progress, setProgress] = useState<number>(0);
+  const [sceneEngineTick, setSceneEngineTick] = useState<number>(0);
 
   const [exportState, setExportState] = useState<
     'idle' | 'recording' | 'ready' | 'unsupported' | 'error'
@@ -161,6 +173,7 @@ export function ReelMakerView({
   }, [
     settings.motionStyle,
     settings.themeId,
+    settings.customBgUrl,
     settings.typographyId,
     settings.duration,
     settings.textAlign,
@@ -172,6 +185,23 @@ export function ReelMakerView({
     () => BACKGROUND_THEMES.find((t) => t.id === settings.themeId) ?? BACKGROUND_THEMES[0],
     [settings.themeId]
   );
+
+  const backgroundImage = useLoadedImage(settings.customBgUrl || theme.assetUrl || null);
+
+  useEffect(() => {
+    if (!theme.scenePresetId || getCachedVisualSceneEngine()) return;
+    let cancelled = false;
+    loadVisualSceneEngine()
+      .then(() => {
+        if (!cancelled) {
+          setSceneEngineTick((n) => n + 1);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [theme.scenePresetId]);
 
   const typography = useMemo(
     () => TYPOGRAPHY_PRESETS.find((t) => t.id === settings.typographyId) ?? TYPOGRAPHY_PRESETS[0],
@@ -348,6 +378,7 @@ export function ReelMakerView({
         settings,
         brandKit,
         logoImage,
+        backgroundImage,
         progress: p,
       });
     };
@@ -370,7 +401,18 @@ export function ReelMakerView({
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isPlaying, settings, caption, attribution, theme, typography, brandKit, logoImage]);
+  }, [
+    isPlaying,
+    settings,
+    caption,
+    attribution,
+    theme,
+    typography,
+    brandKit,
+    logoImage,
+    backgroundImage,
+    sceneEngineTick,
+  ]);
 
   useEffect(() => {
     if (isPlaying) return;
@@ -393,9 +435,22 @@ export function ReelMakerView({
       settings,
       brandKit,
       logoImage,
+      backgroundImage,
       progress,
     });
-  }, [isPlaying, progress, settings, caption, attribution, theme, typography, brandKit, logoImage]);
+  }, [
+    isPlaying,
+    progress,
+    settings,
+    caption,
+    attribution,
+    theme,
+    typography,
+    brandKit,
+    logoImage,
+    backgroundImage,
+    sceneEngineTick,
+  ]);
 
   const handleRestart = () => {
     setProgress(0);
@@ -439,10 +494,20 @@ export function ReelMakerView({
       `${toBanglaNumber(settings.duration)} সেকেন্ডের রিল ভিডিও তৈরি হচ্ছে...`
     );
 
+    const activeBgUrl = settings.customBgUrl || theme.assetUrl || null;
+    let exportBackgroundImage: HTMLImageElement | null = backgroundImage;
+
     try {
-      await document.fonts?.ready;
+      const [, loadedBg] = await Promise.all([
+        document.fonts?.ready,
+        activeBgUrl ? loadBackgroundImageAsset(activeBgUrl) : Promise.resolve(backgroundImage),
+        theme.scenePresetId && !getCachedVisualSceneEngine()
+          ? loadVisualSceneEngine().catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      exportBackgroundImage = loadedBg ?? backgroundImage;
     } catch {
-      // ফন্ট রেডি চেক ব্যর্থ হলেও রেকর্ডিং চালিয়ে যান
+      // ফন্ট বা ব্যাকগ্রাউন্ড চেক ব্যর্থ হলেও রেকর্ডিং চালিয়ে যান
     }
 
     if (exportCancelRef.current) {
@@ -531,6 +596,7 @@ export function ReelMakerView({
               settings,
               brandKit,
               logoImage,
+              backgroundImage: exportBackgroundImage,
               progress: p,
             });
           },
@@ -601,6 +667,7 @@ export function ReelMakerView({
       settings,
       brandKit,
       logoImage,
+      backgroundImage: exportBackgroundImage,
       progress: 0,
     });
 
@@ -766,6 +833,7 @@ export function ReelMakerView({
         settings,
         brandKit,
         logoImage,
+        backgroundImage: exportBackgroundImage,
         progress: p,
       });
       pushFrame();
@@ -900,7 +968,11 @@ export function ReelMakerView({
     }
   };
 
-  const handleDownloadFallbackFrame = () => {
+  const handleDownloadFallbackFrame = async () => {
+    if (theme.scenePresetId && !getCachedVisualSceneEngine()) {
+      await loadVisualSceneEngine().catch(() => {});
+    }
+
     const offscreen = document.createElement('canvas');
     offscreen.width = 1080;
     offscreen.height = 1920;
@@ -918,6 +990,7 @@ export function ReelMakerView({
       settings,
       brandKit,
       logoImage,
+      backgroundImage,
       progress: 0.5,
     });
 
@@ -1434,12 +1507,60 @@ export function ReelMakerView({
           </section>
           </ScrollReveal>
 
-          {/* ব্যাকগ্রাউন্ড ও গ্রেডিয়েন্ট */}
+          {/* ব্যাকগ্রাউন্ড ও দৃশ্যপট */}
           <ScrollReveal delayMs={50}>
             <ThemeSelectorGrid
+              isReelMode
               selectedThemeId={settings.themeId}
               activeTheme={theme}
-              onSelectTheme={(themeId) => setSettings((s) => ({ ...s, themeId }))}
+              onSelectTheme={(nextTheme: BackgroundTheme) => {
+                const isVisual = Boolean(nextTheme.scenePresetId || nextTheme.assetUrl);
+                setSettings((s) => ({
+                  ...s,
+                  themeId: nextTheme.id,
+                  customBgUrl: null,
+                  customTextColor: null,
+                  overlayMode: 'auto',
+                  overlayOpacity: isVisual ? nextTheme.defaultOverlay?.opacity ?? 0.24 : 0,
+                  textShadow: isVisual ? 'soft' : 'none',
+                }));
+              }}
+              customBgUrl={settings.customBgUrl}
+              onSelectCustomBg={(dataUrl) => {
+                setSettings((s) => {
+                  if (dataUrl) {
+                    return {
+                      ...s,
+                      customBgUrl: dataUrl,
+                      customTextColor: '#FFFFFF',
+                      overlayMode: 'dark',
+                      overlayOpacity: 0.35,
+                      textShadow: 'soft',
+                    };
+                  }
+                  const isVisual = Boolean(theme.scenePresetId || theme.assetUrl);
+                  return {
+                    ...s,
+                    customBgUrl: null,
+                    customTextColor: null,
+                    overlayMode: 'auto',
+                    overlayOpacity: isVisual ? theme.defaultOverlay?.opacity ?? 0.24 : 0,
+                    textShadow: isVisual ? 'soft' : 'none',
+                  };
+                });
+              }}
+              overlayMode={settings.overlayMode}
+              overlayOpacity={settings.overlayOpacity}
+              textShadow={settings.textShadow}
+              customTextColor={settings.customTextColor}
+              onChangeOverlayMode={(overlayMode) => setSettings((s) => ({ ...s, overlayMode }))}
+              onChangeOverlayOpacity={(overlayOpacity) =>
+                setSettings((s) => ({ ...s, overlayOpacity }))
+              }
+              onChangeTextShadow={(textShadow) => setSettings((s) => ({ ...s, textShadow }))}
+              onChangeCustomTextColor={(customTextColor) =>
+                setSettings((s) => ({ ...s, customTextColor }))
+              }
             />
           </ScrollReveal>
 
