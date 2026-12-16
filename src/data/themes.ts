@@ -14,6 +14,13 @@ export const ASPECT_RATIOS: AspectRatioSpec[] = [
 
 export const TYPOGRAPHY_PRESETS: TypographyPreset[] = [
   {
+    id: 'anek',
+    name: 'আনেক বাংলা (ডিফল্ট)',
+    fontFamily: '"Anek Bangla", "Noto Sans Bengali", sans-serif',
+    fontWeight: 500,
+    lineHeightRatio: 1.52,
+  },
+  {
     id: 'serif',
     name: 'সাহিত্যিক সেরিফ',
     fontFamily: '"Noto Serif Bengali", "Tiro Bangla", serif',
@@ -25,21 +32,14 @@ export const TYPOGRAPHY_PRESETS: TypographyPreset[] = [
     name: 'আধুনিক হিন্ড স্যান্স',
     fontFamily: '"Hind Siliguri", "Noto Sans Bengali", sans-serif',
     fontWeight: 600,
-    lineHeightRatio: 1.45,
+    lineHeightRatio: 1.46,
   },
   {
     id: 'baloo',
     name: 'বোল্ড ডিসপ্লে',
-    fontFamily: '"Baloo Da 2", "Hind Siliguri", sans-serif',
+    fontFamily: '"Baloo Da 2", "Anek Bangla", "Noto Sans Bengali", sans-serif',
     fontWeight: 600,
-    lineHeightRatio: 1.42,
-  },
-  {
-    id: 'anek',
-    name: 'মসৃণ মিনিমাল',
-    fontFamily: '"Anek Bangla", "Noto Sans Bengali", sans-serif',
-    fontWeight: 500,
-    lineHeightRatio: 1.48,
+    lineHeightRatio: 1.44,
   },
 ];
 

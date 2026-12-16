@@ -3,6 +3,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  --font-sans: "Anek Bangla", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+
   --color-teal-50: #F4F8F8;
   --color-teal-100: #EAF1F1;
   --color-teal-200: #C8DADA;
@@ -30,17 +32,28 @@
 
 @layer base {
   :root {
-    --font-sans: "Hind Siliguri", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+    --font-sans: "Anek Bangla", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
     --font-serif: "Noto Serif Bengali", "Tiro Bangla", Georgia, serif;
-    --font-display: "Baloo Da 2", "Hind Siliguri", sans-serif;
+    --font-display: "Anek Bangla", "Baloo Da 2", "Noto Sans Bengali", sans-serif;
   }
 
   html {
     font-family: var(--font-sans);
+    font-feature-settings: "kern" 1, "liga" 1;
+    text-rendering: optimizeLegibility;
+    line-height: 1.55;
     background-color: #FAFBFB;
     color: #1E2B2B;
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  body,
+  button,
+  input,
+  textarea,
+  select {
+    font-family: var(--font-sans);
   }
 
   html.dark {

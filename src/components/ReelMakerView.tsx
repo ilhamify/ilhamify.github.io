@@ -97,7 +97,7 @@ export function ReelMakerView({
 }: ReelMakerViewProps) {
   const [settings, setSettings] = useState<ReelSettings>({
     themeId: 'emerald-night',
-    typographyId: 'serif',
+    typographyId: 'anek',
     motionStyle: 'kinetic',
     duration: 10,
     fontSize: 54,

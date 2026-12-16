@@ -220,7 +220,7 @@ function drawWatermarks(
   if (brandKit.showHandle && cleanHandle) {
     ctx.save();
     const handleFontSize = Math.round(28 * scale);
-    ctx.font = `500 ${handleFontSize}px "Hind Siliguri", "Noto Sans Bengali", sans-serif`;
+    ctx.font = `500 ${handleFontSize}px "Anek Bangla", "Noto Sans Bengali", sans-serif`;
     ctx.fillStyle = activeColor;
     ctx.globalAlpha = Math.max(0.15, Math.min(1, brandKit.handleOpacity));
 
@@ -358,7 +358,7 @@ export function renderQuoteCard({
 
   if (hasAttribution) {
     ctx.save();
-    ctx.font = `500 ${attrFontSize}px "Hind Siliguri", "Noto Sans Bengali", sans-serif`;
+    ctx.font = `500 ${attrFontSize}px "Anek Bangla", "Noto Sans Bengali", sans-serif`;
     ctx.fillStyle = settings.customTextColor ? primaryTextColor : theme.mutedColor;
     ctx.globalAlpha = 0.9;
     ctx.textBaseline = 'top';
@@ -568,7 +568,7 @@ export function renderReelFrame({
     ctx.fillRect(divX, divY, divW, Math.max(2, 3 * scale));
 
     ctx.globalAlpha = attrAlpha * 0.9;
-    ctx.font = `500 ${attrFontSize}px "Hind Siliguri", "Noto Sans Bengali", sans-serif`;
+    ctx.font = `500 ${attrFontSize}px "Anek Bangla", "Noto Sans Bengali", sans-serif`;
     ctx.fillStyle = theme.mutedColor;
     ctx.textBaseline = 'top';
     ctx.textAlign = settings.textAlign === 'center' ? 'center' : 'left';

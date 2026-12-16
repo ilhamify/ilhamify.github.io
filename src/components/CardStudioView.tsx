@@ -43,7 +43,7 @@ export function CardStudioView({
   const [settings, setSettings] = useState<CardSettings>({
     aspectRatio: '1:1',
     themeId: 'emerald-night',
-    typographyId: 'serif',
+    typographyId: 'anek',
     fontSize: 52,
     textAlign: 'center',
     showQuoteMark: true,

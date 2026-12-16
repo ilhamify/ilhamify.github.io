@@ -72,7 +72,7 @@ export function DateOccasionBanner({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 md:gap-3">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
               চাঁদ দেখা সাপেক্ষে ১ দিন কমবেশি হতে পারে
             </span>
 
