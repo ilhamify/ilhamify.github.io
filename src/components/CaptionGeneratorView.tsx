@@ -23,6 +23,7 @@ import {
   CaptionSubTopic,
 } from '../types/studio';
 import { toBanglaNumber } from '../utils/banglaDigits';
+import { DayOccasion } from '../utils/calendarDates';
 import { ScrollReveal } from './ScrollReveal';
 
 interface CaptionGeneratorViewProps {
@@ -32,6 +33,9 @@ interface CaptionGeneratorViewProps {
   onChangeAttribution: (text: string) => void;
   onSendToCard: (caption: string, attribution: string) => void;
   onSendToReel: (caption: string, attribution: string) => void;
+  occasionFilter: DayOccasion | null;
+  occasionTrigger: number;
+  onClearOccasionFilter: () => void;
 }
 
 type CategoryFilter = CaptionCategory | 'saved';
@@ -48,6 +52,28 @@ function shufflePick(pool: CaptionItem[], count: number, excludeIds: string[]): 
   return source.slice(0, Math.min(count, source.length));
 }
 
+function pickOccasionCaptions(occasion: DayOccasion, count = 8): CaptionItem[] {
+  const categoryPool = CAPTIONS_LIBRARY.filter((item) => item.category === occasion.category);
+  const scored = categoryPool.map((item) => {
+    const hay = `${item.text} ${item.attribution} ${ALL_SUBTOPIC_LABELS[item.subTopic]}`;
+    let score = 0;
+    for (const kw of occasion.keywords) {
+      if (hay.includes(kw)) score += 3;
+    }
+    if (occasion.preferredSubTopics.includes(item.subTopic)) {
+      score += 1;
+    }
+    return { item, score, rand: Math.random() };
+  });
+
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return a.rand - b.rand;
+  });
+
+  return scored.slice(0, Math.min(count, scored.length)).map((entry) => entry.item);
+}
+
 export function CaptionGeneratorView({
   activeCaption,
   activeAttribution,
@@ -55,6 +81,9 @@ export function CaptionGeneratorView({
   onChangeAttribution,
   onSendToCard,
   onSendToReel,
+  occasionFilter,
+  occasionTrigger,
+  onClearOccasionFilter,
 }: CaptionGeneratorViewProps) {
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('islamic');
   const [subTopic, setSubTopic] = useState<CaptionSubTopic>('all');
@@ -130,6 +159,7 @@ export function CaptionGeneratorView({
   );
 
   const handleCategoryChange = (nextCategory: CategoryFilter) => {
+    onClearOccasionFilter();
     setCategoryFilter(nextCategory);
     setSubTopic('all');
     setListCycle((c) => c + 1);
@@ -140,6 +170,7 @@ export function CaptionGeneratorView({
   };
 
   const handleSubTopicChange = (nextSubTopic: CaptionSubTopic) => {
+    onClearOccasionFilter();
     setSubTopic(nextSubTopic);
     setListCycle((c) => c + 1);
     if (categoryFilter === 'saved') return;
@@ -154,6 +185,7 @@ export function CaptionGeneratorView({
 
   const handleGenerate = (count: number) => {
     if (categoryFilter === 'saved') return;
+    onClearOccasionFilter();
     const pool = searchQuery.trim()
       ? CAPTIONS_LIBRARY.filter((item) => {
           if (item.category !== categoryFilter) return false;
@@ -184,6 +216,33 @@ export function CaptionGeneratorView({
       captionListTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   };
+
+  useEffect(() => {
+    if (!occasionFilter || occasionTrigger === 0) return;
+
+    setCategoryFilter(occasionFilter.category);
+    setSubTopic('all');
+    setSearchQuery('');
+
+    const picked = pickOccasionCaptions(occasionFilter, Math.max(batchSize, 8));
+    setGeneratedList(picked);
+    setListCycle((c) => c + 1);
+
+    const newIds = picked.map((item) => item.id);
+    setHighlightedIds(newIds);
+    if (highlightTimerRef.current !== null) {
+      window.clearTimeout(highlightTimerRef.current);
+    }
+    highlightTimerRef.current = window.setTimeout(() => {
+      setHighlightedIds([]);
+    }, 1800);
+
+    const scrollTimer = window.setTimeout(() => {
+      captionListTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 90);
+
+    return () => window.clearTimeout(scrollTimer);
+  }, [occasionFilter, occasionTrigger, batchSize]);
 
   const visibleCaptions =
     categoryFilter === 'saved' || searchQuery.trim() ? filteredPool : generatedList;
@@ -381,6 +440,26 @@ export function CaptionGeneratorView({
 
           {/* স্ক্রল ও ক্যাপশন তালিকা */}
           <div ref={captionListTopRef} className="scroll-mt-20" />
+
+          {occasionFilter && !searchQuery.trim() && categoryFilter !== 'saved' && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-teal-50/75 dark:bg-teal-900/35 border border-teal-200 dark:border-teal-800/70 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5 text-teal-900 dark:text-teal-100">
+                <span className="font-semibold">উপলক্ষ সাজেশন:</span>
+                <span>{occasionFilter.badgeLabel}</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-teal-700 dark:text-teal-300 tabular-nums">
+                  প্রাসঙ্গিক {toBanglaNumber(visibleCaptions.length)}টি ক্যাপশন
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleGenerate(batchSize)}
+                className="text-xs font-medium text-teal-800 dark:text-teal-200 hover:underline cursor-pointer"
+              >
+                সব ক্যাপশন দেখুন
+              </button>
+            </div>
+          )}
 
           <AnimatePresence mode="wait" initial={false}>
             <motion.div

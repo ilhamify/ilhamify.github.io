@@ -1,8 +1,9 @@
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { BrandKitDrawer } from './components/BrandKitDrawer';
 import { CaptionGeneratorView } from './components/CaptionGeneratorView';
 import { CardStudioView } from './components/CardStudioView';
+import { DateOccasionBanner } from './components/DateOccasionBanner';
 import { FloatingCaptionsBackdrop } from './components/FloatingCaptionsBackdrop';
 import { Header } from './components/Header';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -15,6 +16,13 @@ import { usePWAInstall } from './hooks/usePWAInstall';
 import { useTheme } from './hooks/useTheme';
 import { StudioTab } from './types/studio';
 import { isRunningInInstalledAppOrWebView } from './utils/appEnvironment';
+import {
+  DayOccasion,
+  getDayOccasion,
+  getHijriDate,
+  getRevisedBanglaDate,
+  HijriOffset,
+} from './utils/calendarDates';
 
 const VIEW_TRANSITION = {
   duration: 0.18,
@@ -22,6 +30,8 @@ const VIEW_TRANSITION = {
 };
 
 const DOWNLOAD_COUNT_KEY = 'ilhamify_download_count_v1';
+const HIJRI_OFFSET_KEY = 'ilhamify_hijri_offset_v1';
+const BANNER_DISMISSED_KEY = 'ilhamify_date_banner_dismissed_v1';
 
 export default function App() {
   const { isInstalled } = usePWAInstall();
@@ -61,6 +71,61 @@ export default function App() {
     }
   };
 
+  const [hijriOffset, setHijriOffset] = useState<HijriOffset>(() => {
+    try {
+      const raw = localStorage.getItem(HIJRI_OFFSET_KEY);
+      if (raw === '-1' || raw === '0' || raw === '1') {
+        return Number(raw) as HijriOffset;
+      }
+    } catch {
+      // স্টোরেজ ত্রুটি উপেক্ষা করুন
+    }
+    return 0;
+  });
+
+  const [bannerDismissed, setBannerDismissed] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem(BANNER_DISMISSED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const [activeOccasionFilter, setActiveOccasionFilter] = useState<DayOccasion | null>(null);
+  const [occasionTrigger, setOccasionTrigger] = useState<number>(0);
+
+  const todayDate = useMemo(() => new Date(), []);
+  const banglaDate = useMemo(() => getRevisedBanglaDate(todayDate), [todayDate]);
+  const hijriDate = useMemo(() => getHijriDate(todayDate, hijriOffset), [todayDate, hijriOffset]);
+  const dayOccasion = useMemo(
+    () => getDayOccasion(todayDate, banglaDate, hijriDate),
+    [todayDate, banglaDate, hijriDate]
+  );
+
+  const handleChangeHijriOffset = (nextOffset: HijriOffset) => {
+    setHijriOffset(nextOffset);
+    try {
+      localStorage.setItem(HIJRI_OFFSET_KEY, String(nextOffset));
+    } catch {
+      // স্টোরেজ ত্রুটি উপেক্ষা করুন
+    }
+  };
+
+  const handleDismissBanner = () => {
+    setBannerDismissed(true);
+    try {
+      sessionStorage.setItem(BANNER_DISMISSED_KEY, '1');
+    } catch {
+      // স্টোরেজ ত্রুটি উপেক্ষা করুন
+    }
+  };
+
+  const handleViewOccasionCaptions = (occasion: DayOccasion) => {
+    setActiveOccasionFilter(occasion);
+    setOccasionTrigger((n) => n + 1);
+    setActiveTab('captions');
+  };
+
   const { brandKit, updateBrandKit, resetBrandKit } = useBrandKit();
   const { isDark, toggleTheme } = useTheme();
 
@@ -95,6 +160,18 @@ export default function App() {
         />
 
         <main className="relative z-10 flex-1 pb-4 md:pb-8">
+          {!bannerDismissed && (
+            <DateOccasionBanner
+              banglaDate={banglaDate}
+              hijriDate={hijriDate}
+              hijriOffset={hijriOffset}
+              onChangeHijriOffset={handleChangeHijriOffset}
+              occasion={dayOccasion}
+              onViewOccasionCaptions={handleViewOccasionCaptions}
+              onDismiss={handleDismissBanner}
+            />
+          )}
+
           <AnimatePresence mode="wait" initial={false}>
             {activeTab === 'captions' && (
               <motion.div
@@ -111,6 +188,9 @@ export default function App() {
                   onChangeAttribution={setActiveAttribution}
                   onSendToCard={handleSendToCard}
                   onSendToReel={handleSendToReel}
+                  occasionFilter={activeOccasionFilter}
+                  occasionTrigger={occasionTrigger}
+                  onClearOccasionFilter={() => setActiveOccasionFilter(null)}
                 />
               </motion.div>
             )}
