@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  ChevronDown,
   Clapperboard,
   Copy,
   Image as ImageIcon,
@@ -38,7 +39,26 @@ interface CaptionGeneratorViewProps {
   onClearOccasionFilter: () => void;
 }
 
-type CategoryFilter = CaptionCategory | 'saved';
+type CategoryFilter = 'all' | CaptionCategory | 'saved';
+
+function interleaveCaptions(items: CaptionItem[]): CaptionItem[] {
+  const islamic: CaptionItem[] = [];
+  const motivational: CaptionItem[] = [];
+  for (const item of items) {
+    if (item.category === 'islamic') islamic.push(item);
+    else motivational.push(item);
+  }
+
+  if (islamic.length === 0 || motivational.length === 0) return items;
+
+  const mixed: CaptionItem[] = [];
+  const maxLen = Math.max(islamic.length, motivational.length);
+  for (let i = 0; i < maxLen; i++) {
+    if (i < islamic.length) mixed.push(islamic[i]);
+    if (i < motivational.length) mixed.push(motivational[i]);
+  }
+  return mixed;
+}
 
 function shufflePick(pool: CaptionItem[], count: number, excludeIds: string[]): CaptionItem[] {
   if (pool.length === 0) return [];
@@ -50,6 +70,42 @@ function shufflePick(pool: CaptionItem[], count: number, excludeIds: string[]): 
     [source[i], source[j]] = [source[j], source[i]];
   }
   return source.slice(0, Math.min(count, source.length));
+}
+
+function pickBalancedMixed(
+  pool: CaptionItem[],
+  count: number,
+  excludeIds: string[]
+): CaptionItem[] {
+  const islamicPool = pool.filter((item) => item.category === 'islamic');
+  const motivationalPool = pool.filter((item) => item.category === 'motivational');
+
+  if (islamicPool.length === 0 || motivationalPool.length === 0 || count <= 1) {
+    return shufflePick(pool, count, excludeIds);
+  }
+
+  const startWithIslamic = Math.random() < 0.5;
+  const firstCount = Math.ceil(count / 2);
+  const secondCount = count - firstCount;
+
+  const firstPicks = shufflePick(
+    startWithIslamic ? islamicPool : motivationalPool,
+    firstCount,
+    excludeIds
+  );
+  const secondPicks = shufflePick(
+    startWithIslamic ? motivationalPool : islamicPool,
+    secondCount,
+    excludeIds
+  );
+
+  const combined: CaptionItem[] = [];
+  const maxLen = Math.max(firstPicks.length, secondPicks.length);
+  for (let i = 0; i < maxLen; i++) {
+    if (i < firstPicks.length) combined.push(firstPicks[i]);
+    if (i < secondPicks.length) combined.push(secondPicks[i]);
+  }
+  return combined.slice(0, count);
 }
 
 function pickOccasionCaptions(occasion: DayOccasion, count = 8): CaptionItem[] {
@@ -85,7 +141,8 @@ export function CaptionGeneratorView({
   occasionTrigger,
   onClearOccasionFilter,
 }: CaptionGeneratorViewProps) {
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('islamic');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  const [categoryMenuOpen, setCategoryMenuOpen] = useState<boolean>(false);
   const [subTopic, setSubTopic] = useState<CaptionSubTopic>('all');
   const [batchSize, setBatchSize] = useState<number>(5);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -95,6 +152,7 @@ export function CaptionGeneratorView({
   const [highlightedIds, setHighlightedIds] = useState<string[]>([]);
   const captionListTopRef = useRef<HTMLDivElement>(null);
   const highlightTimerRef = useRef<number | null>(null);
+  const categoryMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     return () => {
@@ -103,6 +161,32 @@ export function CaptionGeneratorView({
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!categoryMenuOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        categoryMenuRef.current &&
+        !categoryMenuRef.current.contains(event.target as Node)
+      ) {
+        setCategoryMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setCategoryMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [categoryMenuOpen]);
 
   const {
     favoriteIds,
@@ -139,8 +223,14 @@ export function CaptionGeneratorView({
     const q = searchQuery.trim().toLowerCase();
     const source = categoryFilter === 'saved' ? savedPool : CAPTIONS_LIBRARY;
 
-    return source.filter((item) => {
-      if (categoryFilter !== 'saved' && item.category !== categoryFilter) return false;
+    const matched = source.filter((item) => {
+      if (
+        categoryFilter !== 'saved' &&
+        categoryFilter !== 'all' &&
+        item.category !== categoryFilter
+      ) {
+        return false;
+      }
       if (subTopic !== 'all' && item.subTopic !== subTopic) return false;
       if (q) {
         const hay = `${item.text} ${item.attribution} ${ALL_SUBTOPIC_LABELS[item.subTopic]}`.toLowerCase();
@@ -148,25 +238,31 @@ export function CaptionGeneratorView({
       }
       return true;
     });
+
+    return categoryFilter === 'all' ? interleaveCaptions(matched) : matched;
   }, [categoryFilter, savedPool, subTopic, searchQuery]);
 
   const [generatedList, setGeneratedList] = useState<CaptionItem[]>(() =>
-    shufflePick(
-      CAPTIONS_LIBRARY.filter((c) => c.category === 'islamic'),
-      5,
-      []
-    )
+    pickBalancedMixed(CAPTIONS_LIBRARY, 5, [])
   );
 
   const handleCategoryChange = (nextCategory: CategoryFilter) => {
     onClearOccasionFilter();
     setCategoryFilter(nextCategory);
+    setCategoryMenuOpen(false);
     setSubTopic('all');
     setListCycle((c) => c + 1);
     if (nextCategory === 'saved') return;
 
-    const nextPool = CAPTIONS_LIBRARY.filter((item) => item.category === nextCategory);
-    setGeneratedList(shufflePick(nextPool, batchSize, []));
+    const nextPool =
+      nextCategory === 'all'
+        ? CAPTIONS_LIBRARY
+        : CAPTIONS_LIBRARY.filter((item) => item.category === nextCategory);
+    setGeneratedList(
+      nextCategory === 'all'
+        ? pickBalancedMixed(nextPool, batchSize, [])
+        : shufflePick(nextPool, batchSize, [])
+    );
   };
 
   const handleSubTopicChange = (nextSubTopic: CaptionSubTopic) => {
@@ -176,11 +272,15 @@ export function CaptionGeneratorView({
     if (categoryFilter === 'saved') return;
 
     const nextPool = CAPTIONS_LIBRARY.filter((item) => {
-      if (item.category !== categoryFilter) return false;
+      if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
       if (nextSubTopic !== 'all' && item.subTopic !== nextSubTopic) return false;
       return true;
     });
-    setGeneratedList(shufflePick(nextPool, batchSize, []));
+    setGeneratedList(
+      categoryFilter === 'all' && nextSubTopic === 'all'
+        ? pickBalancedMixed(nextPool, batchSize, [])
+        : shufflePick(nextPool, batchSize, [])
+    );
   };
 
   const handleGenerate = (count: number) => {
@@ -188,7 +288,7 @@ export function CaptionGeneratorView({
     onClearOccasionFilter();
     const pool = searchQuery.trim()
       ? CAPTIONS_LIBRARY.filter((item) => {
-          if (item.category !== categoryFilter) return false;
+          if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
           if (subTopic !== 'all' && item.subTopic !== subTopic) return false;
           return true;
         })
@@ -199,7 +299,10 @@ export function CaptionGeneratorView({
     }
 
     const exclude = generatedList.map((item) => item.id);
-    const picked = shufflePick(pool, count, exclude);
+    const picked =
+      categoryFilter === 'all' && subTopic === 'all'
+        ? pickBalancedMixed(pool, count, exclude)
+        : shufflePick(pool, count, exclude);
     setGeneratedList(picked);
     setListCycle((c) => c + 1);
 
@@ -221,6 +324,7 @@ export function CaptionGeneratorView({
     if (!occasionFilter || occasionTrigger === 0) return;
 
     setCategoryFilter(occasionFilter.category);
+    setCategoryMenuOpen(false);
     setSubTopic('all');
     setSearchQuery('');
 
@@ -337,52 +441,181 @@ export function CaptionGeneratorView({
           {/* মূল ফিল্টার প্যানেল */}
           <div className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 md:p-5 space-y-4 transition-colors duration-200">
             {/* ক্যাটাগরি ও সেভ করা ক্যাপশন */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex flex-wrap sm:flex-nowrap p-1 bg-slate-100 dark:bg-[#0E1717] rounded-xl w-full sm:w-auto gap-1 sm:gap-0">
-                <button
-                  type="button"
-                  onClick={() => handleCategoryChange('islamic')}
-                  className={`flex-1 sm:flex-initial min-h-[42px] px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
-                    categoryFilter === 'islamic'
-                      ? 'bg-white dark:bg-[#1E2E2E] text-slate-900 dark:text-slate-100 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                  }`}
-                >
-                  ইসলামিক ({toBanglaNumber(islamicCount)})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleCategoryChange('motivational')}
-                  className={`flex-1 sm:flex-initial min-h-[42px] px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
-                    categoryFilter === 'motivational'
-                      ? 'bg-white dark:bg-[#1E2E2E] text-slate-900 dark:text-slate-100 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                  }`}
-                >
-                  মোটিভেশনাল ({toBanglaNumber(motivationalCount)})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleCategoryChange('saved')}
-                  className={`flex-1 sm:flex-initial min-h-[42px] px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap flex items-center justify-center gap-1.5 ${
-                    categoryFilter === 'saved'
-                      ? 'bg-white dark:bg-[#1E2E2E] text-slate-900 dark:text-slate-100 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                  }`}
-                >
-                  <Star
-                    className={`w-3.5 h-3.5 ${
-                      categoryFilter === 'saved' || totalSavedCount > 0
-                        ? 'text-amber-500 fill-amber-400'
-                        : 'text-slate-400'
+            <div ref={categoryMenuRef} className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap sm:inline-flex sm:flex-nowrap p-1 bg-slate-100 dark:bg-[#0E1717] rounded-xl w-full sm:w-auto gap-1">
+                  <button
+                    type="button"
+                    onClick={() => handleCategoryChange('all')}
+                    className={`flex-1 sm:flex-initial min-h-[42px] px-3 sm:px-4 py-2 text-[13px] sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
+                      categoryFilter === 'all'
+                        ? 'bg-white dark:bg-[#1E2E2E] text-slate-900 dark:text-slate-100 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                     }`}
-                  />
-                  <span>সেভ করা ক্যাপশন</span>
-                  <span className="tabular-nums text-xs text-slate-500 dark:text-slate-400">
-                    ({toBanglaNumber(totalSavedCount)})
-                  </span>
-                </button>
+                  >
+                    সবগুলো
+                  </button>
+
+                  <div className="sm:relative flex-1 sm:flex-initial">
+                    <button
+                      type="button"
+                      aria-haspopup="menu"
+                      aria-expanded={categoryMenuOpen}
+                      onClick={() => setCategoryMenuOpen((open) => !open)}
+                      className={`w-full min-h-[42px] px-3 sm:px-4 py-2 text-[13px] sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap flex items-center justify-center gap-1.5 ${
+                        categoryFilter === 'islamic' || categoryFilter === 'motivational'
+                          ? 'bg-white dark:bg-[#1E2E2E] text-slate-900 dark:text-slate-100 shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                      }`}
+                    >
+                      <span>
+                        {categoryFilter === 'islamic'
+                          ? 'ক্যাটাগরি: ইসলামিক'
+                          : categoryFilter === 'motivational'
+                          ? 'ক্যাটাগরি: মোটিভেশনাল'
+                          : 'ক্যাটাগরি'}
+                      </span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${
+                          categoryMenuOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+
+                    {/* ডেক্সটপ ও ট্যাবলেট (sm+) পপওভার ড্রপডাউন */}
+                    <AnimatePresence>
+                      {categoryMenuOpen && (
+                        <motion.div
+                          role="menu"
+                          aria-label="ক্যাপশন ক্যাটাগরি নির্বাচন"
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -4 }}
+                          transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                          className="hidden sm:block absolute left-0 top-full mt-2 w-60 max-w-[calc(100vw-2rem)] z-30 rounded-xl bg-white dark:bg-[#192828] border border-slate-200 dark:border-slate-700 shadow-lg dark:shadow-black/40 p-1.5 space-y-1"
+                        >
+                          <button
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={categoryFilter === 'islamic'}
+                            onClick={() => handleCategoryChange('islamic')}
+                            className={`w-full min-h-[40px] px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between gap-3 transition-colors whitespace-nowrap ${
+                              categoryFilter === 'islamic'
+                                ? 'bg-teal-50 dark:bg-teal-900/50 text-teal-800 dark:text-teal-200'
+                                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#213333]'
+                            }`}
+                          >
+                            <span>ইসলামিক</span>
+                            <span className="flex items-center gap-1.5 text-xs tabular-nums shrink-0 text-slate-500 dark:text-slate-400">
+                              <span>{toBanglaNumber(islamicCount)}টি</span>
+                              {categoryFilter === 'islamic' && (
+                                <Check className="w-3.5 h-3.5 text-teal-700 dark:text-teal-300" />
+                              )}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={categoryFilter === 'motivational'}
+                            onClick={() => handleCategoryChange('motivational')}
+                            className={`w-full min-h-[40px] px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between gap-3 transition-colors whitespace-nowrap ${
+                              categoryFilter === 'motivational'
+                                ? 'bg-teal-50 dark:bg-teal-900/50 text-teal-800 dark:text-teal-200'
+                                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#213333]'
+                            }`}
+                          >
+                            <span>মোটিভেশনাল</span>
+                            <span className="flex items-center gap-1.5 text-xs tabular-nums shrink-0 text-slate-500 dark:text-slate-400">
+                              <span>{toBanglaNumber(motivationalCount)}টি</span>
+                              {categoryFilter === 'motivational' && (
+                                <Check className="w-3.5 h-3.5 text-teal-700 dark:text-teal-300" />
+                              )}
+                            </span>
+                          </button>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleCategoryChange('saved')}
+                    className={`w-full sm:w-auto sm:flex-initial min-h-[42px] px-3 sm:px-4 py-2 text-[13px] sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap flex items-center justify-center gap-1.5 ${
+                      categoryFilter === 'saved'
+                        ? 'bg-white dark:bg-[#1E2E2E] text-slate-900 dark:text-slate-100 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                    }`}
+                  >
+                    <Star
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        categoryFilter === 'saved' || totalSavedCount > 0
+                          ? 'text-amber-500 fill-amber-400'
+                          : 'text-slate-400'
+                      }`}
+                    />
+                    <span>সেভ করা ক্যাপশন</span>
+                    <span className="tabular-nums text-xs text-slate-500 dark:text-slate-400">
+                      ({toBanglaNumber(totalSavedCount)})
+                    </span>
+                  </button>
+                </div>
               </div>
+
+              {/* মোবাইল (< sm) ইন-ফ্লো ক্যাটাগরি প্যানেল — কোনো ওভারল্যাপ বা কাটা পড়ার ঝুঁকি নেই */}
+              <AnimatePresence>
+                {categoryMenuOpen && (
+                  <motion.div
+                    role="menu"
+                    aria-label="ক্যাপশন ক্যাটাগরি নির্বাচন"
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                    className="sm:hidden w-full rounded-xl bg-slate-50 dark:bg-[#192828] border border-slate-200 dark:border-slate-700 shadow-sm dark:shadow-black/30 p-1.5 grid grid-cols-1 min-[420px]:grid-cols-2 gap-1.5"
+                  >
+                    <button
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={categoryFilter === 'islamic'}
+                      onClick={() => handleCategoryChange('islamic')}
+                      className={`w-full min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between gap-2 transition-colors whitespace-nowrap ${
+                        categoryFilter === 'islamic'
+                          ? 'bg-white dark:bg-[#1E2E2E] text-teal-800 dark:text-teal-200 border border-teal-200/80 dark:border-teal-700/60 shadow-2xs'
+                          : 'bg-white/70 dark:bg-[#142020] text-slate-700 dark:text-slate-200 border border-transparent hover:bg-white dark:hover:bg-[#213333]'
+                      }`}
+                    >
+                      <span>ইসলামিক</span>
+                      <span className="flex items-center gap-1 text-xs tabular-nums shrink-0 text-slate-500 dark:text-slate-400">
+                        <span>{toBanglaNumber(islamicCount)}টি</span>
+                        {categoryFilter === 'islamic' && (
+                          <Check className="w-3.5 h-3.5 text-teal-700 dark:text-teal-300" />
+                        )}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={categoryFilter === 'motivational'}
+                      onClick={() => handleCategoryChange('motivational')}
+                      className={`w-full min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between gap-2 transition-colors whitespace-nowrap ${
+                        categoryFilter === 'motivational'
+                          ? 'bg-white dark:bg-[#1E2E2E] text-teal-800 dark:text-teal-200 border border-teal-200/80 dark:border-teal-700/60 shadow-2xs'
+                          : 'bg-white/70 dark:bg-[#142020] text-slate-700 dark:text-slate-200 border border-transparent hover:bg-white dark:hover:bg-[#213333]'
+                      }`}
+                    >
+                      <span>মোটিভেশনাল</span>
+                      <span className="flex items-center gap-1 text-xs tabular-nums shrink-0 text-slate-500 dark:text-slate-400">
+                        <span>{toBanglaNumber(motivationalCount)}টি</span>
+                        {categoryFilter === 'motivational' && (
+                          <Check className="w-3.5 h-3.5 text-teal-700 dark:text-teal-300" />
+                        )}
+                      </span>
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             {/* সাব-টপিক ফিল্টার */}
@@ -484,7 +717,7 @@ export function CaptionGeneratorView({
                     </p>
                     <button
                       type="button"
-                      onClick={() => handleCategoryChange('islamic')}
+                      onClick={() => handleCategoryChange('all')}
                       className="px-4 py-2 min-h-[40px] text-xs font-medium text-teal-800 dark:text-teal-100 bg-teal-50 dark:bg-teal-900/50 border border-teal-200 dark:border-teal-700/60 rounded-lg hover:bg-teal-100 dark:hover:bg-teal-800/60 transition-colors"
                     >
                       ক্যাপশন দেখুন
