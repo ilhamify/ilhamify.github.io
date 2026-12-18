@@ -415,6 +415,7 @@ export function CaptionGeneratorView({
     setTimeout(() => setCopiedEditor(false), 2000);
   };
 
+  const totalCaptionCount = CAPTIONS_LIBRARY.length;
   const islamicCount = useMemo(
     () => CAPTIONS_LIBRARY.filter((c) => c.category === 'islamic').length,
     []
@@ -434,7 +435,7 @@ export function CaptionGeneratorView({
               ক্যাপশন জেনারেটর
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              {toBanglaNumber(islamicCount)}টি ইসলামিক ও {toBanglaNumber(motivationalCount)}টি মোটিভেশনাল বাংলা ক্যাপশন থেকে বাছাই করুন, কপি করুন বা নিজের মতো সম্পাদনা করুন।
+              মোট <span className="tabular-nums">{toBanglaNumber(totalCaptionCount)}টি</span> বাংলা ক্যাপশন থেকে বাছাই করুন, কপি করুন বা নিজের মতো সম্পাদনা করুন।
             </p>
           </div>
 
