@@ -396,9 +396,9 @@ export default function App() {
         <div className="relative z-10 flex-1 min-h-0 flex flex-col overflow-hidden">
           <div
             aria-hidden="true"
-            className="w-full xl:max-w-7xl xl:mx-auto h-6 bg-header shrink-0 -mb-6 xl:border-x xl:border-white/12 dark:xl:border-header-border/75 transition-colors duration-200"
+            className="w-full h-6 bg-header shrink-0 -mb-6 transition-colors duration-200"
           />
-          <div className="relative z-10 flex-1 min-h-0 w-full xl:max-w-7xl xl:mx-auto bg-canvas rounded-t-3xl xl:border-x xl:border-line/70 shadow-[0_-6px_22px_rgba(34,48,48,0.12)] dark:shadow-[0_-8px_26px_rgba(0,0,0,0.42)] overflow-hidden flex flex-col transition-colors duration-200">
+          <div className="relative z-10 flex-1 min-h-0 w-full bg-canvas rounded-t-3xl shadow-[0_-6px_22px_rgba(34,48,48,0.12)] dark:shadow-[0_-8px_26px_rgba(0,0,0,0.42)] overflow-hidden flex flex-col transition-colors duration-200">
             <main
               ref={mainScrollRef}
               className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain sheet-scrollbar scroll-smooth pt-2 md:pt-3 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-8"

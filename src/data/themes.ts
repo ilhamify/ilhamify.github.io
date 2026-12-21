@@ -1047,7 +1047,6 @@ export const ISLAMIC_SUBTOPICS: { id: IslamicSubTopic; label: string }[] = [
   { id: 'shukr', label: 'শোকর ও কৃতজ্ঞতা' },
   { id: 'tawakkul', label: 'আল্লাহর ওপর ভরসা' },
   { id: 'tawbah', label: 'ক্ষমা ও তওবা' },
-  { id: 'quran_salah', label: 'কুরআন ও নামাজ' },
   { id: 'life_akhirah', label: 'জীবন ও আখিরাত' },
 ];
 

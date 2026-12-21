@@ -2,6 +2,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clapperboard,
   Image as ImageIcon,
   Moon,
@@ -103,6 +105,9 @@ export function Header({
   const categoryAreaRef = useRef<HTMLDivElement>(null);
   const categoryPopoverRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const chipRailRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
 
   const hasBrandSetup =
     (brandKit.showHandle && brandKit.handleText.trim().length > 0) ||
@@ -210,6 +215,41 @@ export function Header({
     };
   }, []);
 
+  useEffect(() => {
+    const rail = chipRailRef.current;
+    if (!rail) return;
+
+    const updateRailScrollState = () => {
+      const nextLeft = rail.scrollLeft > 4;
+      const nextRight = rail.scrollLeft + rail.clientWidth < rail.scrollWidth - 4;
+      setCanScrollLeft((prev) => (prev === nextLeft ? prev : nextLeft));
+      setCanScrollRight((prev) => (prev === nextRight ? prev : nextRight));
+    };
+
+    updateRailScrollState();
+    rail.addEventListener('scroll', updateRailScrollState, { passive: true });
+    window.addEventListener('resize', updateRailScrollState);
+
+    let observer: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(updateRailScrollState);
+      observer.observe(rail);
+    }
+
+    return () => {
+      rail.removeEventListener('scroll', updateRailScrollState);
+      window.removeEventListener('resize', updateRailScrollState);
+      observer?.disconnect();
+    };
+  }, [availableSubTopics, savedCount]);
+
+  const handleScrollChipRail = (direction: 'left' | 'right') => {
+    const rail = chipRailRef.current;
+    if (!rail) return;
+    const offset = direction === 'left' ? -220 : 220;
+    rail.scrollBy({ left: offset, behavior: 'smooth' });
+  };
+
   const hideBottomNavForKeyboard = isSearchFocused || keyboardOpen;
 
   const handleSelectAndClose = (action: () => void) => {
@@ -253,9 +293,9 @@ export function Header({
       <div className="relative shrink-0 z-40 pointer-events-none">
         <header
           ref={headerShellRef}
-          className="relative pointer-events-auto w-full xl:max-w-7xl xl:mx-auto bg-header xl:border-x xl:border-white/12 dark:xl:border-header-border/75 rounded-none overflow-x-clip transition-colors duration-200"
+          className="relative pointer-events-auto w-full bg-header rounded-none overflow-x-clip transition-colors duration-200"
         >
-          <div className="max-w-7xl mx-auto px-3 min-[390px]:px-4 lg:px-6">
+          <div className="max-w-6xl mx-auto px-3 min-[390px]:px-4 sm:px-6">
           {/* সারি ১: ব্র্যান্ড লোগো (বামে) | ডেস্কটপ ন্যাভ (মাঝে) | থিম ও অ্যাকশন বাটন (ডানে) */}
           <div className="h-12 md:h-14 flex items-center justify-between gap-2 md:gap-4 lg:gap-8">
             <button
@@ -501,7 +541,12 @@ export function Header({
 
               {/* হরাইজন্টাল স্ক্রলেবল শর্টকাট চিপ রেইল */}
               <div className="relative flex-1 min-w-0">
-                <div className="overflow-x-auto no-scrollbar scroll-smooth pr-6">
+                <div
+                  ref={chipRailRef}
+                  className={`overflow-x-auto no-scrollbar scroll-smooth transition-[padding] ${
+                    canScrollRight ? 'pr-7 lg:pr-9' : 'pr-1'
+                  } ${canScrollLeft ? 'lg:pl-9' : ''}`}
+                >
                   <div
                     role="navigation"
                     aria-label="দ্রুত বিষয় শর্টকাট"
@@ -510,7 +555,7 @@ export function Header({
                     <button
                       type="button"
                       onClick={() => handlePickCategory('saved')}
-                      className={`h-8 px-3 rounded-full text-xs border transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
+                      className={`h-8 px-2.5 lg:px-3 rounded-full text-xs border transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
                         categoryFilter === 'saved'
                           ? 'bg-[#FCF9F3] text-brand-deep border-[#FCF9F3] font-semibold shadow-xs dark:bg-brand dark:text-white dark:border-brand'
                           : 'bg-white/12 text-header-ink border-white/18 hover:bg-white/20 font-medium'
@@ -544,7 +589,7 @@ export function Header({
                           key={topic.id}
                           type="button"
                           onClick={() => handlePickTopic(topic.id, true)}
-                          className={`h-8 px-3 rounded-full text-xs border transition-colors whitespace-nowrap shrink-0 flex items-center cursor-pointer ${
+                          className={`h-8 px-2.5 lg:px-3 rounded-full text-xs border transition-colors whitespace-nowrap shrink-0 flex items-center cursor-pointer ${
                             active
                               ? 'bg-[#FCF9F3] text-brand-deep border-[#FCF9F3] font-semibold shadow-xs dark:bg-brand dark:text-white dark:border-brand'
                               : 'bg-white/12 text-header-ink/95 border-white/18 hover:bg-white/20 font-medium'
@@ -557,11 +602,41 @@ export function Header({
                   </div>
                 </div>
 
-                {/* ডান পাশে হালকা ফেড ইঙ্গিত */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-0 bottom-0 right-0 w-7 bg-gradient-to-l from-header to-transparent"
-                />
+                {/* বাম পাশে ডেস্কটপ স্ক্রল কন্ট্রোল ও হালকা ফেড (শুধু স্ক্রলযোগ্য হলে দেখাবে) */}
+                {canScrollLeft && (
+                  <>
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none hidden lg:block absolute top-0 bottom-0 left-0 w-10 bg-gradient-to-r from-header via-header/85 to-transparent"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleScrollChipRail('left')}
+                      aria-label="বামের বিষয়গুলো দেখুন"
+                      className="hidden lg:flex items-center justify-center absolute left-0 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/16 hover:bg-white/28 border border-white/22 text-header-ink transition-colors cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4 shrink-0" />
+                    </button>
+                  </>
+                )}
+
+                {/* ডান পাশে হালকা ফেড ও ডেস্কটপ স্ক্রল কন্ট্রোল (শুধু আরও চিপ থাকলে দেখাবে) */}
+                {canScrollRight && (
+                  <>
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-0 bottom-0 right-0 w-8 lg:w-10 bg-gradient-to-l from-header via-header/85 to-transparent"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleScrollChipRail('right')}
+                      aria-label="ডানের বিষয়গুলো দেখুন"
+                      className="hidden lg:flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/16 hover:bg-white/28 border border-white/22 text-header-ink transition-colors cursor-pointer"
+                    >
+                      <ChevronRight className="w-4 h-4 shrink-0" />
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -569,11 +644,11 @@ export function Header({
         </header>
 
         {/* নন-ক্লিপিং পপওভার লেয়ার — হেডারের রাউন্ড কোণার ঠিক নিচে পরিষ্কারভাবে ভাসে */}
-        <div className="relative max-w-7xl mx-auto px-3 min-[390px]:px-4 lg:px-6 pointer-events-none">
+        <div className="relative max-w-6xl mx-auto px-3 min-[390px]:px-4 sm:px-6 pointer-events-none">
           {/* সার্চ বক্সে ক্লিক বা ফিল্টার আইকনে চাপলে আসা কিওয়ার্ড সাজেশন পপওভার */}
           <AnimatePresence initial={false}>
             {keywordMenuOpen && (
-              <div className="absolute left-3 right-3 min-[390px]:left-4 min-[390px]:right-4 lg:left-6 lg:right-6 top-2 z-50 pointer-events-none">
+              <div className="absolute left-3 right-3 min-[390px]:left-4 min-[390px]:right-4 sm:left-6 sm:right-6 top-2 z-50 pointer-events-none">
                 <motion.div
                   ref={keywordPopoverRef}
                   id="keyword-topics-panel"
@@ -716,7 +791,7 @@ export function Header({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -4, scale: 0.98 }}
                 transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                className="pointer-events-auto absolute left-3 min-[390px]:left-4 lg:left-6 top-2 w-64 max-w-[calc(100vw-1.5rem)] z-50 rounded-2xl bg-card border border-line shadow-[0_14px_34px_rgba(26,40,40,0.22)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.58)] p-1.5 space-y-1"
+                className="pointer-events-auto absolute left-3 min-[390px]:left-4 sm:left-6 top-2 w-64 max-w-[calc(100vw-1.5rem)] z-50 rounded-2xl bg-card border border-line shadow-[0_14px_34px_rgba(26,40,40,0.22)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.58)] p-1.5 space-y-1"
               >
                 {CATEGORY_ORDER.map((cat) => {
                   const selected = categoryFilter === cat;

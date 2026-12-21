@@ -48,7 +48,7 @@ export function DateOccasionBanner({
   return (
     <section
       aria-label="বাংলা ও হিজরি তারিখ এবং আজকের বিশেষ উপলক্ষ"
-      className="max-w-7xl mx-auto px-4 md:px-6 pt-3 md:pt-4"
+      className="max-w-6xl mx-auto px-4 sm:px-6 pt-3 md:pt-4"
     >
       <div
         className={`relative border rounded-2xl px-3.5 py-2.5 md:px-4 md:py-3 transition-colors duration-200 ${containerToneClass}`}

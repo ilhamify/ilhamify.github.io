@@ -242,7 +242,7 @@ export function CardStudioView({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 md:py-8">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* কার্ড প্রিভিউ স্টেজ */}
         <div className="lg:col-span-7 lg:order-2 lg:sticky lg:top-6 space-y-4">

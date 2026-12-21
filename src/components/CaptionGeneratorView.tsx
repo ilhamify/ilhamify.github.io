@@ -368,7 +368,7 @@ export function CaptionGeneratorView({
     categoryFilter !== 'all' || subTopic !== 'all' || searchQuery.trim() !== '';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 md:px-6 py-5 md:py-7">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 md:py-7">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-start">
         {/* বাম কলাম: শিরোনাম, সক্রিয় ফিল্টার সারাংশ ও জেনারেট/সার্চ করা ক্যাপশন */}
         <div className="lg:col-span-7 space-y-5">

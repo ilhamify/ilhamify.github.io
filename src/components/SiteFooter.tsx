@@ -20,7 +20,7 @@ export function SiteFooter() {
   return (
     <footer className="relative z-10 mt-4 border-t border-line bg-card pb-5 md:pb-6 md:pr-32 lg:pr-6 pt-4 md:pt-5 transition-colors duration-200">
       <ScrollReveal>
-        <div className="max-w-7xl mx-auto px-4 md:px-6 space-y-3">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-3">
         {/* উপরের লাইন: ব্র্যান্ড ও লাইভ ভিজিটর কাউন্টার */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2.5 text-xs text-ink-muted">

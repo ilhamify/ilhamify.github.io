@@ -1009,7 +1009,7 @@ export function ReelMakerView({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 md:py-8">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* ডান/উপর স্টেজ: ৯:১৬ রিল প্রিভিউ ও ভিডিও ডাউনলোড */}
         <div className="lg:col-span-6 lg:order-2 lg:sticky lg:top-6 space-y-4">
