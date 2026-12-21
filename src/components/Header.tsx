@@ -249,8 +249,8 @@ export function Header({
 
   return (
     <>
-      {/* স্টিকি র‍্যাপার: ফ্ল্যাট/সোজা নিচের টিল হেডার (rounded-none) ও নিচের নন-ক্লিপিং পপওভার লেয়ার */}
-      <div className="sticky top-0 z-40 pointer-events-none">
+      {/* ফিক্সড টিল হেডার (shrink-0) ও নিচের নন-ক্লিপিং পপওভার লেয়ার */}
+      <div className="relative shrink-0 z-40 pointer-events-none">
         <header
           ref={headerShellRef}
           className="relative pointer-events-auto w-full xl:max-w-7xl xl:mx-auto bg-header xl:border-x xl:border-white/12 dark:xl:border-header-border/75 rounded-none overflow-x-clip transition-colors duration-200"

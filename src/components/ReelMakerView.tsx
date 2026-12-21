@@ -1012,7 +1012,7 @@ export function ReelMakerView({
     <div className="max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-8">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* ডান/উপর স্টেজ: ৯:১৬ রিল প্রিভিউ ও ভিডিও ডাউনলোড */}
-        <div className="lg:col-span-6 lg:order-2 lg:sticky lg:top-[10.75rem] space-y-4">
+        <div className="lg:col-span-6 lg:order-2 lg:sticky lg:top-6 space-y-4">
           <ScrollReveal delayMs={50}>
             <div className="bg-card border border-line rounded-2xl p-4 md:p-6 space-y-4 surface-card-shadow transition-colors duration-200">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">

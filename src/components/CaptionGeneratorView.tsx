@@ -461,7 +461,7 @@ export function CaptionGeneratorView({
           </div>
 
           {/* স্ক্রল অ্যাংকর */}
-          <div ref={captionListTopRef} className="scroll-mt-40 md:scroll-mt-44" />
+          <div ref={captionListTopRef} className="scroll-mt-4" />
 
           {occasionFilter && !searchQuery.trim() && categoryFilter !== 'saved' && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-brand-soft border border-brand-border text-xs">
@@ -610,7 +610,7 @@ export function CaptionGeneratorView({
         </div>
 
         {/* ডান কলাম: কাস্টম ক্যাপশন এডিটর */}
-        <aside className="lg:col-span-5 lg:sticky lg:top-[10.75rem]">
+        <aside className="lg:col-span-5 lg:sticky lg:top-6">
           <ScrollReveal delayMs={60}>
             <div className="bg-card border border-line rounded-2xl p-4 sm:p-5 md:p-6 space-y-5 surface-card-shadow transition-colors duration-200">
               <div className="flex items-center justify-between gap-4">

@@ -314,19 +314,31 @@ export default function App() {
   const { brandKit, updateBrandKit, resetBrandKit } = useBrandKit();
   const { isDark, toggleTheme } = useTheme();
 
-  const handleSendToCard = useCallback((caption: string, attribution: string) => {
-    setActiveCaption(caption);
-    setActiveAttribution(attribution);
-    setActiveTab('card');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const mainScrollRef = useRef<HTMLElement>(null);
+
+  const scrollSheetToTop = useCallback(() => {
+    mainScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  const handleSendToReel = useCallback((caption: string, attribution: string) => {
-    setActiveCaption(caption);
-    setActiveAttribution(attribution);
-    setActiveTab('reel');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const handleSendToCard = useCallback(
+    (caption: string, attribution: string) => {
+      setActiveCaption(caption);
+      setActiveAttribution(attribution);
+      setActiveTab('card');
+      scrollSheetToTop();
+    },
+    [scrollSheetToTop]
+  );
+
+  const handleSendToReel = useCallback(
+    (caption: string, attribution: string) => {
+      setActiveCaption(caption);
+      setActiveAttribution(attribution);
+      setActiveTab('reel');
+      scrollSheetToTop();
+    },
+    [scrollSheetToTop]
+  );
 
   const handleQuickComposeCaption = useCallback(() => {
     setActiveTab('captions');
@@ -339,10 +351,13 @@ export default function App() {
     }, 240);
   }, []);
 
-  const handleSelectTab = useCallback((tab: StudioTab) => {
-    setActiveTab(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const handleSelectTab = useCallback(
+    (tab: StudioTab) => {
+      setActiveTab(tab);
+      scrollSheetToTop();
+    },
+    [scrollSheetToTop]
+  );
 
   const handleOpenBrandKit = useCallback(() => {
     setBrandDrawerOpen(true);
@@ -354,7 +369,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen flex flex-col bg-canvas text-ink transition-colors duration-200 overflow-x-clip">
+      <div className="relative h-[100dvh] w-full flex flex-col bg-canvas text-ink transition-colors duration-200 overflow-hidden">
         <FloatingCaptionsBackdrop />
         <Header
           activeTab={activeTab}
@@ -377,113 +392,119 @@ export default function App() {
           onResetSearchFilters={handleResetSearchFilters}
         />
 
-        {/* মূল কন্টেন্ট শিট: উপরে মিউটেড টিল ক্যাপ ব্যান্ড, তার ওপর হালকা রাউন্ড ক্রিম/আইভরি শিট (rounded-t-3xl) */}
-        <div className="relative z-10 flex-1 flex flex-col">
+        {/* স্থির রাউন্ডেড ক্রিম/আইভরি শিট: শুধু ভেতরের ক্যাপশন/কন্টেন্ট স্ক্রল হবে */}
+        <div className="relative z-10 flex-1 min-h-0 flex flex-col overflow-hidden">
           <div
             aria-hidden="true"
-            className="w-full xl:max-w-7xl xl:mx-auto h-6 bg-header -mb-6 xl:border-x xl:border-white/12 dark:xl:border-header-border/75 transition-colors duration-200"
+            className="w-full xl:max-w-7xl xl:mx-auto h-6 bg-header shrink-0 -mb-6 xl:border-x xl:border-white/12 dark:xl:border-header-border/75 transition-colors duration-200"
           />
-          <main className="relative z-10 flex-1 w-full xl:max-w-7xl xl:mx-auto bg-canvas rounded-t-[24px] md:rounded-t-3xl xl:border-x xl:border-line/70 pt-2 md:pt-3 pb-4 md:pb-8 shadow-[0_-6px_22px_rgba(34,48,48,0.12)] dark:shadow-[0_-8px_26px_rgba(0,0,0,0.42)] transition-colors duration-200">
-          {!bannerDismissed && (
-            <DateOccasionBanner
-              banglaDate={banglaDate}
-              hijriDate={hijriDate}
-              hijriOffset={hijriOffset}
-              onChangeHijriOffset={handleChangeHijriOffset}
-              occasion={dayOccasion}
-              onViewOccasionCaptions={handleViewOccasionCaptions}
-              onDismiss={handleDismissBanner}
-            />
-          )}
-
-          <AnimatePresence mode="wait" initial={false}>
-            {activeTab === 'captions' && (
-              <motion.div
-                key="captions"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={VIEW_TRANSITION}
-              >
-                <CaptionGeneratorView
-                  activeCaption={activeCaption}
-                  activeAttribution={activeAttribution}
-                  onChangeCaption={setActiveCaption}
-                  onChangeAttribution={setActiveAttribution}
-                  onSendToCard={handleSendToCard}
-                  onSendToReel={handleSendToReel}
-                  occasionFilter={activeOccasionFilter}
-                  occasionTrigger={occasionTrigger}
-                  onClearOccasionFilter={handleClearOccasionFilter}
-                  categoryFilter={categoryFilter}
-                  subTopic={subTopic}
-                  searchQuery={debouncedSearchQuery}
-                  filteredPool={filteredPool}
-                  totalCaptionCount={totalCaptionCount}
-                  savedPoolCount={savedPool.length}
-                  customSaved={customSaved}
-                  filterSelectionTick={filterSelectionTick}
-                  isFavorite={isFavorite}
-                  toggleFavoriteId={toggleFavoriteId}
-                  saveCustomCaption={saveCustomCaption}
-                  onChangeCategory={handleCategoryChange}
-                  onChangeSubTopic={handleSubTopicChange}
-                  onChangeSearchQuery={handleChangeSearchQuery}
-                  onResetSearchFilters={handleResetSearchFilters}
+          <div className="relative z-10 flex-1 min-h-0 w-full xl:max-w-7xl xl:mx-auto bg-canvas rounded-t-3xl xl:border-x xl:border-line/70 shadow-[0_-6px_22px_rgba(34,48,48,0.12)] dark:shadow-[0_-8px_26px_rgba(0,0,0,0.42)] overflow-hidden flex flex-col transition-colors duration-200">
+            <main
+              ref={mainScrollRef}
+              className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain sheet-scrollbar scroll-smooth pt-2 md:pt-3 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-8"
+            >
+              {/* তারিখ ও উপলক্ষ কার্ড শুধুমাত্র প্রথম ট্যাব ("ক্যাপশন")-এ দেখানো হবে */}
+              {activeTab === 'captions' && !bannerDismissed && (
+                <DateOccasionBanner
+                  banglaDate={banglaDate}
+                  hijriDate={hijriDate}
+                  hijriOffset={hijriOffset}
+                  onChangeHijriOffset={handleChangeHijriOffset}
+                  occasion={dayOccasion}
+                  onViewOccasionCaptions={handleViewOccasionCaptions}
+                  onDismiss={handleDismissBanner}
                 />
-              </motion.div>
-            )}
+              )}
 
-            {activeTab === 'card' && (
-              <motion.div
-                key="card"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={VIEW_TRANSITION}
-              >
-                <CardStudioView
-                  caption={activeCaption}
-                  attribution={activeAttribution}
-                  onChangeCaption={setActiveCaption}
-                  onChangeAttribution={setActiveAttribution}
-                  brandKit={brandKit}
-                  onUpdateBrandKit={updateBrandKit}
-                  onOpenBrandKit={handleOpenBrandKit}
-                  onSendToReel={() => {
-                    setActiveTab('reel');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  onDownloadComplete={handleDownloadComplete}
-                />
-              </motion.div>
-            )}
+              <AnimatePresence mode="wait" initial={false}>
+                {activeTab === 'captions' && (
+                  <motion.div
+                    key="captions"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={VIEW_TRANSITION}
+                  >
+                    <CaptionGeneratorView
+                      activeCaption={activeCaption}
+                      activeAttribution={activeAttribution}
+                      onChangeCaption={setActiveCaption}
+                      onChangeAttribution={setActiveAttribution}
+                      onSendToCard={handleSendToCard}
+                      onSendToReel={handleSendToReel}
+                      occasionFilter={activeOccasionFilter}
+                      occasionTrigger={occasionTrigger}
+                      onClearOccasionFilter={handleClearOccasionFilter}
+                      categoryFilter={categoryFilter}
+                      subTopic={subTopic}
+                      searchQuery={debouncedSearchQuery}
+                      filteredPool={filteredPool}
+                      totalCaptionCount={totalCaptionCount}
+                      savedPoolCount={savedPool.length}
+                      customSaved={customSaved}
+                      filterSelectionTick={filterSelectionTick}
+                      isFavorite={isFavorite}
+                      toggleFavoriteId={toggleFavoriteId}
+                      saveCustomCaption={saveCustomCaption}
+                      onChangeCategory={handleCategoryChange}
+                      onChangeSubTopic={handleSubTopicChange}
+                      onChangeSearchQuery={handleChangeSearchQuery}
+                      onResetSearchFilters={handleResetSearchFilters}
+                    />
+                  </motion.div>
+                )}
 
-            {activeTab === 'reel' && (
-              <motion.div
-                key="reel"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={VIEW_TRANSITION}
-              >
-                <ReelMakerView
-                  caption={activeCaption}
-                  attribution={activeAttribution}
-                  onChangeCaption={setActiveCaption}
-                  onChangeAttribution={setActiveAttribution}
-                  brandKit={brandKit}
-                  onUpdateBrandKit={updateBrandKit}
-                  onOpenBrandKit={handleOpenBrandKit}
-                  onDownloadComplete={handleDownloadComplete}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
-          </main>
+                {activeTab === 'card' && (
+                  <motion.div
+                    key="card"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={VIEW_TRANSITION}
+                  >
+                    <CardStudioView
+                      caption={activeCaption}
+                      attribution={activeAttribution}
+                      onChangeCaption={setActiveCaption}
+                      onChangeAttribution={setActiveAttribution}
+                      brandKit={brandKit}
+                      onUpdateBrandKit={updateBrandKit}
+                      onOpenBrandKit={handleOpenBrandKit}
+                      onSendToReel={() => {
+                        setActiveTab('reel');
+                        scrollSheetToTop();
+                      }}
+                      onDownloadComplete={handleDownloadComplete}
+                    />
+                  </motion.div>
+                )}
+
+                {activeTab === 'reel' && (
+                  <motion.div
+                    key="reel"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={VIEW_TRANSITION}
+                  >
+                    <ReelMakerView
+                      caption={activeCaption}
+                      attribution={activeAttribution}
+                      onChangeCaption={setActiveCaption}
+                      onChangeAttribution={setActiveAttribution}
+                      brandKit={brandKit}
+                      onUpdateBrandKit={updateBrandKit}
+                      onOpenBrandKit={handleOpenBrandKit}
+                      onDownloadComplete={handleDownloadComplete}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <SiteFooter />
+            </main>
+          </div>
         </div>
-
-        <SiteFooter />
 
         <OfflineIndicator />
 
