@@ -7,11 +7,13 @@ import { PWAInstallGuideContent } from './PWAInstallGuideContent';
 interface PWAInstallButtonProps {
   compact?: boolean;
   responsiveLabel?: boolean;
+  onDarkHeader?: boolean;
 }
 
 export function PWAInstallButton({
   compact = false,
   responsiveLabel = false,
+  onDarkHeader = false,
 }: PWAInstallButtonProps) {
   const { isInstallable, isInstalled, isIOS, isChrome, browserKind, install } = usePWAInstall();
   const [showInstallGuide, setShowInstallGuide] = useState(false);
@@ -32,17 +34,21 @@ export function PWAInstallButton({
     setShowInstallGuide(true);
   };
 
+  const buttonClassName = onDarkHeader
+    ? compact
+      ? 'px-2.5 py-2 min-h-[38px] min-[390px]:min-h-[40px] text-xs font-medium text-header-ink bg-white/12 hover:bg-white/20 border border-white/20 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70'
+      : 'min-h-[38px] px-2.5 lg:px-3.5 py-2 text-xs lg:text-sm font-medium text-header-ink bg-white/12 hover:bg-white/20 border border-white/20 rounded-lg transition-colors flex items-center gap-1.5 lg:gap-2 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70'
+    : compact
+      ? 'px-2 min-[390px]:px-2.5 py-2 min-h-[38px] min-[390px]:min-h-[40px] text-[11px] min-[390px]:text-xs font-semibold text-brand-text bg-card border border-brand-border rounded-lg hover:bg-brand-soft transition-colors flex items-center gap-1 min-[390px]:gap-1.5 whitespace-nowrap shrink-0'
+      : 'min-h-[38px] px-2.5 lg:px-3.5 py-2 text-xs lg:text-sm font-medium text-brand-text bg-brand-soft border border-brand-border rounded-lg hover:bg-teal-100 dark:hover:bg-teal-900/60 transition-colors flex items-center gap-1.5 lg:gap-2 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
+
   return (
     <>
       <motion.button
         whileTap={{ scale: 0.96 }}
         type="button"
         onClick={handleInstallClick}
-        className={
-          compact
-            ? 'px-2 min-[390px]:px-2.5 py-2 min-h-[38px] min-[390px]:min-h-[40px] text-[11px] min-[390px]:text-xs font-semibold text-teal-800 dark:text-teal-100 bg-white dark:bg-[#192828] border border-teal-200 dark:border-teal-700/70 rounded-lg hover:bg-teal-50 dark:hover:bg-[#213333] transition-colors flex items-center gap-1 min-[390px]:gap-1.5 whitespace-nowrap shrink-0'
-            : 'min-h-[38px] px-2.5 lg:px-3.5 py-2 text-xs lg:text-sm font-medium text-teal-800 dark:text-teal-100 bg-teal-50 dark:bg-teal-900/50 border border-teal-200 dark:border-teal-700/60 rounded-lg hover:bg-teal-100 dark:hover:bg-teal-800/60 transition-colors flex items-center gap-1.5 lg:gap-2 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700'
-        }
+        className={buttonClassName}
         aria-label="অ্যাপ ইনস্টল করুন"
       >
         <Download className="w-4 h-4 shrink-0" />
@@ -75,29 +81,29 @@ export function PWAInstallButton({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#142020] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:p-6 shadow-xl border border-slate-200 dark:border-slate-800"
+              className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:p-6 shadow-xl border border-line"
             >
               <div className="sm:hidden flex justify-center mb-3">
-                <div className="w-10 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700" />
+                <div className="w-10 h-1.5 rounded-full bg-line-strong" />
               </div>
 
-              <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-line">
                 <div className="flex items-center gap-3">
                   <img
                     src={`${import.meta.env.BASE_URL}apple-touch-icon.png`}
                     alt="Ilhamify"
-                    className="w-11 h-11 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0"
+                    className="w-11 h-11 rounded-xl border border-line shrink-0"
                   />
                   <div>
                     <h3
                       id="pwa-install-guide-title"
-                      className="text-base font-semibold text-slate-900 dark:text-slate-100"
+                      className="text-base font-semibold text-ink"
                     >
                       {isChrome
                         ? 'Chrome-এ Ilhamify অ্যাপ ইনস্টল করুন'
                         : 'Ilhamify অ্যাপ ইনস্টল করুন'}
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-ink-muted">
                       Ilhamify ওয়েব অ্যাপ নির্দেশিকা
                     </p>
                   </div>
@@ -106,7 +112,7 @@ export function PWAInstallButton({
                   type="button"
                   onClick={() => setShowInstallGuide(false)}
                   aria-label="বন্ধ করুন"
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-inset"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -123,7 +129,7 @@ export function PWAInstallButton({
               <button
                 type="button"
                 onClick={() => setShowInstallGuide(false)}
-                className="mt-4 w-full min-h-[44px] rounded-xl bg-teal-700 text-sm font-semibold text-white hover:bg-teal-800 dark:hover:bg-teal-500 transition-colors"
+                className="mt-4 w-full min-h-[44px] rounded-xl bg-brand text-sm font-semibold text-white hover:bg-brand-hover transition-colors"
               >
                 ঠিক আছে
               </button>

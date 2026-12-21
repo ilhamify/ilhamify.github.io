@@ -201,13 +201,13 @@ export function ThemeSelectorGrid({
   const overlayPercent = Math.round(overlayOpacity * 100);
 
   return (
-    <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 transition-colors duration-200">
+    <section className="bg-card border border-line rounded-2xl p-4 sm:p-5 space-y-4 surface-card-shadow transition-colors duration-200">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2 whitespace-nowrap">
-          <Palette className="w-4 h-4 text-teal-700 dark:text-teal-300 shrink-0" />
+        <h2 className="text-sm font-semibold text-ink flex items-center gap-2 whitespace-nowrap">
+          <Palette className="w-4 h-4 text-brand-text shrink-0" />
           ব্যাকগ্রাউন্ড ও দৃশ্যপট
         </h2>
-        <span className="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
+        <span className="text-xs font-medium text-ink-secondary truncate">
           {activeDisplayName}
         </span>
       </div>
@@ -216,7 +216,7 @@ export function ThemeSelectorGrid({
       <div
         role="tablist"
         aria-label="ব্যাকগ্রাউন্ড ক্যাটাগরি"
-        className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 bg-slate-100 dark:bg-[#0E1717] rounded-xl"
+        className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 bg-inset rounded-xl"
       >
         {BACKGROUND_CATEGORIES.map((cat) => {
           const isCurrent = filter === cat.id;
@@ -229,8 +229,8 @@ export function ThemeSelectorGrid({
               onClick={() => setFilter(cat.id)}
               className={`min-h-[38px] px-1.5 py-1.5 text-[11px] font-medium rounded-lg transition-colors whitespace-nowrap truncate ${
                 isCurrent
-                  ? 'bg-white dark:bg-[#1E2E2E] text-slate-900 dark:text-slate-100 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                  ? 'bg-card text-ink shadow-xs'
+                  : 'text-ink-muted hover:text-ink'
               }`}
             >
               {cat.label}
@@ -241,7 +241,7 @@ export function ThemeSelectorGrid({
 
       {/* "সবগুলো" ট্যাবে মিশ্র সাজানোর বার */}
       {filter === 'all' && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
           <span>সব ক্যাটাগরি থেকে পালাক্রমে মিশ্রিত</span>
           <button
             type="button"
@@ -249,7 +249,7 @@ export function ThemeSelectorGrid({
               setMixSeed((s) => s + 1);
               scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[34px] rounded-lg text-xs font-medium text-teal-700 dark:text-teal-300 bg-teal-50/70 dark:bg-teal-950/40 hover:bg-teal-100/70 dark:hover:bg-teal-900/50 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[34px] rounded-lg text-xs font-medium text-brand-text bg-brand-soft hover:bg-teal-100 dark:hover:bg-teal-900/60 transition-colors whitespace-nowrap shrink-0"
           >
             <Shuffle className="w-3.5 h-3.5" />
             এলোমেলো সাজান
@@ -272,10 +272,10 @@ export function ThemeSelectorGrid({
                 aria-label={t.name}
                 aria-pressed={active}
                 onClick={() => onSelectTheme(t)}
-                className={`group rounded-xl border overflow-hidden text-left transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
+                className={`group rounded-xl border overflow-hidden text-left transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                   active
-                    ? 'ring-2 ring-teal-700 dark:ring-teal-400 ring-offset-2 dark:ring-offset-[#142020] border-teal-700 dark:border-teal-400'
-                    : 'border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600'
+                    ? 'ring-2 ring-brand ring-offset-2 ring-offset-card border-brand'
+                    : 'border-line hover:border-line-strong'
                 }`}
               >
                 <div
@@ -305,12 +305,12 @@ export function ThemeSelectorGrid({
                     </span>
                   )}
                 </div>
-                <div className="px-2 py-1.5 bg-white dark:bg-[#192828] border-t border-slate-100 dark:border-slate-800">
+                <div className="px-2 py-1.5 bg-card-alt border-t border-line">
                   <div
                     className={`text-[11px] font-medium truncate leading-snug ${
                       active
-                        ? 'text-teal-800 dark:text-teal-200 font-semibold'
-                        : 'text-slate-700 dark:text-slate-300'
+                        ? 'text-brand-text font-semibold'
+                        : 'text-ink-secondary'
                     }`}
                   >
                     {t.name}
@@ -323,7 +323,7 @@ export function ThemeSelectorGrid({
       </div>
 
       {/* নিজস্ব গ্যালারি ছবি যোগ করার সেকশন */}
-      <div className="pt-3.5 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+      <div className="pt-3.5 border-t border-line space-y-2.5">
         <input
           ref={fileInputRef}
           type="file"
@@ -338,13 +338,13 @@ export function ThemeSelectorGrid({
               <img
                 src={customBgUrl}
                 alt="নির্বাচিত ব্যাকগ্রাউন্ড ছবি"
-                className="w-11 h-11 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                className="w-11 h-11 rounded-lg object-cover border border-line shrink-0"
               />
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                <p className="text-xs font-semibold text-ink truncate">
                   নিজস্ব গ্যালারি ছবি চালু রয়েছে
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                <p className="text-[11px] text-ink-muted truncate">
                   {isReelMode ? 'মৃদু জুম লুপসহ রেন্ডার হবে' : 'সম্পূর্ণ অফলাইনে প্রিভিউ ও ডাউনলোড'}
                 </p>
               </div>
@@ -354,7 +354,7 @@ export function ThemeSelectorGrid({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={galleryLoading}
-                className="min-h-[38px] px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-[#192828] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-[#213333] transition-colors whitespace-nowrap"
+                className="min-h-[38px] px-2.5 py-1.5 text-xs font-medium text-ink-secondary bg-card-alt border border-line rounded-lg hover:bg-inset transition-colors whitespace-nowrap"
               >
                 বদলান
               </button>
@@ -362,7 +362,7 @@ export function ThemeSelectorGrid({
                 type="button"
                 onClick={() => onSelectCustomBg(null)}
                 aria-label="নিজস্ব ছবি সরান"
-                className="min-h-[38px] px-2.5 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-300 bg-white dark:bg-[#192828] border border-rose-200 dark:border-rose-800/70 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors flex items-center gap-1 whitespace-nowrap"
+                className="min-h-[38px] px-2.5 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-300 bg-card-alt border border-rose-200 dark:border-rose-800/70 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors flex items-center gap-1 whitespace-nowrap"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 সরান
@@ -374,9 +374,9 @@ export function ThemeSelectorGrid({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={galleryLoading}
-            className="w-full min-h-[42px] px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-[#0E1717] border border-dashed border-slate-300 dark:border-slate-700 rounded-xl hover:border-teal-700 dark:hover:border-teal-400 hover:bg-teal-50/40 dark:hover:bg-teal-950/30 transition-colors flex items-center justify-center gap-2"
+            className="w-full min-h-[42px] px-3.5 py-2 text-xs font-medium text-ink-secondary bg-inset/75 border border-dashed border-line-strong rounded-xl hover:border-brand hover:bg-brand-soft transition-colors flex items-center justify-center gap-2"
           >
-            <ImagePlus className="w-4 h-4 text-teal-700 dark:text-teal-300 shrink-0" />
+            <ImagePlus className="w-4 h-4 text-brand-text shrink-0" />
             <span>
               {galleryLoading
                 ? 'ছবি প্রস্তুত হচ্ছে...'
@@ -393,12 +393,12 @@ export function ThemeSelectorGrid({
       </div>
 
       {/* টেক্সট স্পষ্টতা ও ওভারলে / স্ক্রিম নিয়ন্ত্রণ */}
-      <div className="pt-3.5 border-t border-slate-100 dark:border-slate-800 space-y-3">
+      <div className="pt-3.5 border-t border-line space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+          <span className="text-xs font-semibold text-ink">
             টেক্সট স্পষ্টতা ও ওভারলে
           </span>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+          <span className="text-[11px] text-ink-muted tabular-nums">
             {overlayMode === 'none'
               ? 'ওভারলে বন্ধ'
               : `স্ক্রিম ${toBanglaNumber(overlayPercent)}%`}
@@ -415,8 +415,8 @@ export function ThemeSelectorGrid({
                 onClick={() => onChangeOverlayMode(opt.id)}
                 className={`min-h-[38px] px-1 sm:px-2 py-1.5 text-[11px] sm:text-xs font-medium rounded-lg border transition-colors whitespace-nowrap truncate ${
                   active
-                    ? 'bg-slate-900 dark:bg-teal-700 text-white border-slate-900 dark:border-teal-700'
-                    : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-[#213333]'
+                    ? 'bg-brand text-white border-brand'
+                    : 'bg-card-alt text-ink-secondary border-line hover:bg-inset'
                 }`}
               >
                 {opt.label}
@@ -435,13 +435,13 @@ export function ThemeSelectorGrid({
             disabled={overlayMode === 'none'}
             value={overlayOpacity}
             onChange={(e) => onChangeOverlayOpacity(parseFloat(e.target.value))}
-            className="w-full accent-teal-700 dark:accent-teal-400 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full accent-brand cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <span className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+            <span className="block text-[11px] font-medium text-ink-secondary mb-1.5">
               টেক্সট শ্যাডো
             </span>
             <div className="grid grid-cols-3 gap-1">
@@ -454,8 +454,8 @@ export function ThemeSelectorGrid({
                     onClick={() => onChangeTextShadow(opt.id)}
                     className={`min-h-[36px] px-1.5 py-1 text-[11px] font-medium rounded-lg border transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-teal-50 dark:bg-teal-900/50 text-teal-800 dark:text-teal-100 border-teal-300 dark:border-teal-700/70'
-                        : 'bg-white dark:bg-[#192828] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                        ? 'bg-brand-soft text-brand-text border-brand-border'
+                        : 'bg-card-alt text-ink-secondary border-line'
                     }`}
                   >
                     {opt.label}
@@ -466,7 +466,7 @@ export function ThemeSelectorGrid({
           </div>
 
           <div>
-            <span className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+            <span className="block text-[11px] font-medium text-ink-secondary mb-1.5">
               লেখার রঙ
             </span>
             <div className="grid grid-cols-3 gap-1">
@@ -479,8 +479,8 @@ export function ThemeSelectorGrid({
                     onClick={() => onChangeCustomTextColor(opt.id)}
                     className={`min-h-[36px] px-1.5 py-1 text-[11px] font-medium rounded-lg border transition-colors whitespace-nowrap truncate ${
                       active
-                        ? 'bg-teal-50 dark:bg-teal-900/50 text-teal-800 dark:text-teal-100 border-teal-300 dark:border-teal-700/70'
-                        : 'bg-white dark:bg-[#192828] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                        ? 'bg-brand-soft text-brand-text border-brand-border'
+                        : 'bg-card-alt text-ink-secondary border-line'
                     }`}
                   >
                     {opt.label}

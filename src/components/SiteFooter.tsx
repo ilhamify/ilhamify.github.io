@@ -18,21 +18,21 @@ export function SiteFooter() {
   const { count, status } = useVisitorCount();
 
   return (
-    <footer className="relative z-10 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111B1B] pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-6 pt-4 md:pt-5 transition-colors duration-200">
+    <footer className="relative z-10 border-t border-line bg-card pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-6 md:pr-32 lg:pr-6 pt-4 md:pt-5 transition-colors duration-200">
       <ScrollReveal>
         <div className="max-w-7xl mx-auto px-4 md:px-6 space-y-3">
         {/* উপরের লাইন: ব্র্যান্ড ও লাইভ ভিজিটর কাউন্টার */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs text-ink-muted">
             <img
               src={`${import.meta.env.BASE_URL}logo.png`}
               alt="Ilhamify ইলহামিফাই"
               className="h-5 md:h-6 w-auto object-contain transition-[filter] duration-200 dark:brightness-[1.85] dark:saturate-[0.7]"
             />
-            <span className="font-semibold text-slate-800 dark:text-slate-100">
+            <span className="font-semibold text-ink">
               Ilhamify ইলহামিফাই
             </span>
-            <span aria-hidden="true" className="hidden sm:inline text-slate-300 dark:text-slate-700">
+            <span aria-hidden="true" className="hidden sm:inline text-line-strong">
               ·
             </span>
             <span className="hidden sm:inline">
@@ -42,7 +42,7 @@ export function SiteFooter() {
 
           <div
             aria-live="polite"
-            className="inline-flex items-center gap-2 self-start sm:self-auto px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-900/50 border border-teal-200 dark:border-teal-700/60 text-xs text-teal-800 dark:text-teal-100"
+            className="inline-flex items-center gap-2 self-start sm:self-auto px-3 py-1.5 rounded-lg bg-brand-soft border border-brand-border text-xs text-brand-text"
           >
             <span className="relative flex h-2 w-2 shrink-0">
               {status === 'loading' ? (
@@ -56,19 +56,19 @@ export function SiteFooter() {
                 <span className="h-2 w-2 rounded-full bg-slate-400 dark:bg-slate-500" />
               )}
             </span>
-            <Eye className="w-3.5 h-3.5 text-teal-700 dark:text-teal-300 shrink-0" />
+            <Eye className="w-3.5 h-3.5 text-brand-text shrink-0" />
             {status === 'loading' ? (
-              <span className="text-slate-600 dark:text-slate-300">ভিজিটর গণনা হচ্ছে...</span>
+              <span className="text-ink-secondary">ভিজিটর গণনা হচ্ছে...</span>
             ) : status === 'ready' && count !== null ? (
               <span className="font-medium tabular-nums">
                 মোট ভিজিটর:{' '}
-                <strong className="font-semibold text-slate-900 dark:text-white">
+                <strong className="font-semibold text-ink">
                   {toBanglaNumber(count)}
                 </strong>{' '}
                 জন
               </span>
             ) : (
-              <span className="text-slate-600 dark:text-slate-300">
+              <span className="text-ink-secondary">
                 ভিজিটর তথ্য এই মুহূর্তে অনুপলব্ধ
               </span>
             )}
@@ -76,10 +76,10 @@ export function SiteFooter() {
         </div>
 
         {/* নিচের ক্রেডিট ও ফেসবুক বাটনসমূহ */}
-        <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 text-xs text-slate-500 dark:text-slate-400">
+        <div className="pt-2.5 border-t border-line flex flex-wrap items-center justify-between gap-2.5 text-xs text-ink-muted">
           <p className="leading-snug">
             নির্মাতা:{' '}
-            <span className="font-semibold text-slate-800 dark:text-slate-100">
+            <span className="font-semibold text-ink">
               {CREATOR_NAME}
             </span>
           </p>
@@ -90,7 +90,7 @@ export function SiteFooter() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Ilhamify-এর অফিশিয়াল ফেসবুক পেজ দেখুন"
-              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 dark:hover:bg-teal-500 text-white text-xs font-medium transition-colors whitespace-nowrap shadow-2xs"
+              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-medium transition-colors whitespace-nowrap shadow-2xs"
             >
               <svg
                 aria-hidden="true"
@@ -108,7 +108,7 @@ export function SiteFooter() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Motasim Billah Tamim-এর ফেসবুক প্রোফাইল দেখুন"
-              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-900/50 hover:bg-teal-100 dark:hover:bg-teal-800/60 border border-teal-200 dark:border-teal-700/60 text-teal-800 dark:text-teal-100 text-xs font-medium transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg bg-brand-soft hover:bg-teal-100 dark:hover:bg-teal-900/60 border border-brand-border text-brand-text text-xs font-medium transition-colors whitespace-nowrap"
             >
               <svg
                 aria-hidden="true"

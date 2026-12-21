@@ -5,29 +5,54 @@
 @theme {
   --font-sans: "Anek Bangla", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
 
-  --color-teal-50: #F4F8F8;
-  --color-teal-100: #EAF1F1;
-  --color-teal-200: #C8DADA;
-  --color-teal-300: #A0BEBE;
-  --color-teal-400: #769D9D;
-  --color-teal-500: #5B8383;
+  /* লোগোর মূল মিউটেড টিল/স্লেট-গ্রিন (#4E7272) ভিত্তিক স্কেল — কোনো উজ্জ্বল সায়ান/নিয়ন নয় */
+  --color-teal-50: #F0F4F4;
+  --color-teal-100: #DFE7E7;
+  --color-teal-200: #C2D2D2;
+  --color-teal-300: #9DB5B5;
+  --color-teal-400: #759494;
+  --color-teal-500: #5B8080;
   --color-teal-600: #4E7272;
-  --color-teal-700: #4E7272;
-  --color-teal-800: #385454;
-  --color-teal-900: #283D3D;
-  --color-teal-950: #182626;
+  --color-teal-700: #416060;
+  --color-teal-800: #354F4F;
+  --color-teal-900: #293E3E;
+  --color-teal-950: #1A2828;
 
-  --color-slate-50: #FAFBFB;
-  --color-slate-100: #F4F8F8;
-  --color-slate-200: #DCE6E6;
-  --color-slate-300: #C2D2D2;
-  --color-slate-400: #738B8B;
-  --color-slate-500: #5C7373;
-  --color-slate-600: #455A5A;
-  --color-slate-700: #314343;
-  --color-slate-800: #263535;
-  --color-slate-900: #1E2B2B;
-  --color-slate-950: #121B1B;
+  /* উষ্ণ স্লেট-চারকোল ও ক্রিম-নিউট্রাল স্কেল */
+  --color-slate-50: #F7F2E9;
+  --color-slate-100: #EFE9DC;
+  --color-slate-200: #E2D9C9;
+  --color-slate-300: #CCC0AE;
+  --color-slate-400: #879392;
+  --color-slate-500: #607070;
+  --color-slate-600: #485858;
+  --color-slate-700: #334242;
+  --color-slate-800: #243333;
+  --color-slate-900: #1E2C2C;
+  --color-slate-950: #101818;
+}
+
+@theme inline {
+  --color-canvas: var(--surface-page);
+  --color-card: var(--surface-card);
+  --color-card-alt: var(--surface-card-alt);
+  --color-inset: var(--surface-inset);
+  --color-header: var(--surface-header);
+  --color-header-border: var(--surface-header-border);
+  --color-header-ink: var(--surface-header-ink);
+  --color-header-muted: var(--surface-header-ink-muted);
+  --color-bottom-nav: var(--surface-bottom-nav);
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+  --color-ink: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-brand: var(--brand-teal);
+  --color-brand-hover: var(--brand-teal-hover);
+  --color-brand-deep: var(--brand-teal-deep);
+  --color-brand-soft: var(--brand-teal-soft);
+  --color-brand-border: var(--brand-teal-border);
+  --color-brand-text: var(--brand-teal-text);
 }
 
 @layer base {
@@ -35,6 +60,71 @@
     --font-sans: "Anek Bangla", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
     --font-serif: "Noto Serif Bengali", "Tiro Bangla", Georgia, serif;
     --font-display: "Anek Bangla", "Baloo Da 2", "Noto Sans Bengali", sans-serif;
+
+    /* Ilhamify লকড ব্র্যান্ড কালার (public/logo.png ও public/icon.png থেকে নেওয়া) */
+    --brand-teal: #4E7272;
+    --brand-teal-hover: #416060;
+    --brand-teal-deep: #354F4F;
+    --brand-teal-soft: #E9EFEF;
+    --brand-teal-border: #C2D2D2;
+    --brand-teal-text: #3A5858;
+
+    /* লাইট / উষ্ণ ক্রিম-আইভরি থিম সারফেস */
+    --surface-page: #F4EFE6;
+    --surface-card: #FCF9F3;
+    --surface-card-alt: #F6F1E7;
+    --surface-inset: #EDE6D8;
+    --surface-header: var(--brand-teal);
+    --surface-header-border: var(--brand-teal-hover);
+    --surface-header-ink: #FCF9F3;
+    --surface-header-ink-muted: #DCE6E6;
+    --surface-bottom-nav: #FCF9F3;
+    --border-subtle: #E2D9C9;
+    --border-strong: #CCC0AE;
+    --ink-primary: #223030;
+    --ink-secondary: #485858;
+    --ink-muted: #607070;
+    --accent-primary: var(--brand-teal);
+    --accent-primary-hover: var(--brand-teal-hover);
+    --accent-soft: var(--brand-teal-soft);
+    --accent-border: var(--brand-teal-border);
+    --accent-text: var(--brand-teal-text);
+    --shadow-card: 0 2px 10px rgba(34, 48, 48, 0.045);
+    --shadow-header: 0 2px 14px rgba(34, 48, 48, 0.14);
+    --shadow-nav-bottom: 0 -4px 18px rgba(34, 48, 48, 0.06);
+  }
+
+  html.dark {
+    /* একই মিউটেড টিল (#4E7272) টোনের ডার্ক-মিস্টি ভ্যারিয়েন্ট */
+    --brand-teal: #4E7272;
+    --brand-teal-hover: #5C8383;
+    --brand-teal-deep: #243737;
+    --brand-teal-soft: #1E2E2E;
+    --brand-teal-border: #334C4C;
+    --brand-teal-text: #B8CFCF;
+
+    --surface-page: #101818;
+    --surface-card: #182323;
+    --surface-card-alt: #1E2C2C;
+    --surface-inset: #131D1D;
+    --surface-header: #263A3A;
+    --surface-header-border: #334C4C;
+    --surface-header-ink: #F3EFE7;
+    --surface-header-ink-muted: #C2D2D2;
+    --surface-bottom-nav: #182323;
+    --border-subtle: #2A3D3D;
+    --border-strong: #395252;
+    --ink-primary: #F3EFE7;
+    --ink-secondary: #C5CFCC;
+    --ink-muted: #93A4A2;
+    --accent-primary: var(--brand-teal);
+    --accent-primary-hover: var(--brand-teal-hover);
+    --accent-soft: var(--brand-teal-soft);
+    --accent-border: var(--brand-teal-border);
+    --accent-text: var(--brand-teal-text);
+    --shadow-card: 0 2px 14px rgba(0, 0, 0, 0.28);
+    --shadow-header: 0 2px 18px rgba(0, 0, 0, 0.42);
+    --shadow-nav-bottom: 0 -4px 20px rgba(0, 0, 0, 0.42);
   }
 
   html {
@@ -42,14 +132,16 @@
     font-feature-settings: "kern" 1, "liga" 1;
     text-rendering: optimizeLegibility;
     line-height: 1.55;
-    background-color: #FAFBFB;
-    color: #1E2B2B;
+    background-color: var(--surface-page);
+    color: var(--ink-primary);
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
     overflow-x: clip;
   }
 
   body {
+    background-color: var(--surface-page);
+    color: var(--ink-primary);
     overflow-x: clip;
   }
 
@@ -59,11 +151,6 @@
   textarea,
   select {
     font-family: var(--font-sans);
-  }
-
-  html.dark {
-    background-color: #0D1515;
-    color: #EEF4F4;
   }
 }
 
@@ -83,9 +170,31 @@
   font-variant-numeric: tabular-nums;
 }
 
+.surface-card-shadow {
+  box-shadow: var(--shadow-card);
+}
+
+.surface-header-shadow {
+  box-shadow: var(--shadow-header);
+}
+
+.surface-bottom-nav-shadow {
+  box-shadow: var(--shadow-nav-bottom);
+}
+
 /* মোবাইল অ্যাপের সেফ এরিয়া প্যাডিং */
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* হরাইজন্টাল চিপ রেইলের জন্য ক্লিন স্ক্রলবার-লুকানো ক্লাস */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* স্ক্রল-ট্রিগারড রিভিল অ্যানিমেশন (একবার ট্রিগার, স্মুথ কিউবিক-বেজিয়ার) */

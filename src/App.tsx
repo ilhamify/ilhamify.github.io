@@ -11,10 +11,18 @@ import { ReelMakerView } from './components/ReelMakerView';
 import { SiteFooter } from './components/SiteFooter';
 import { WelcomeModal } from './components/WelcomeModal';
 import { CAPTIONS_LIBRARY } from './data/captions';
+import { ALL_SUBTOPIC_LABELS } from './data/themes';
 import { useBrandKit } from './hooks/useBrandKit';
+import { useFavoriteCaptions } from './hooks/useFavoriteCaptions';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { useTheme } from './hooks/useTheme';
-import { StudioTab } from './types/studio';
+import {
+  CaptionCategory,
+  CaptionItem,
+  CaptionSubTopic,
+  CategoryFilter,
+  StudioTab,
+} from './types/studio';
 import { isRunningInInstalledAppOrWebView } from './utils/appEnvironment';
 import {
   DayOccasion,
@@ -23,6 +31,7 @@ import {
   getRevisedBanglaDate,
   HijriOffset,
 } from './utils/calendarDates';
+import { matchAndScoreCaption } from './utils/captionSearch';
 
 const VIEW_TRANSITION = {
   duration: 0.18,
@@ -32,6 +41,25 @@ const VIEW_TRANSITION = {
 const DOWNLOAD_COUNT_KEY = 'ilhamify_download_count_v1';
 const HIJRI_OFFSET_KEY = 'ilhamify_hijri_offset_v1';
 const BANNER_DISMISSED_KEY = 'ilhamify_date_banner_dismissed_v1';
+
+const CATEGORY_LABELS: Record<CaptionCategory, string> = {
+  islamic: 'ইসলামিক',
+  motivational: 'মোটিভেশনাল',
+};
+
+function interleaveCaptions(items: CaptionItem[]): CaptionItem[] {
+  const islamic = items.filter((item) => item.category === 'islamic');
+  const motivational = items.filter((item) => item.category === 'motivational');
+  if (islamic.length === 0 || motivational.length === 0) return items;
+
+  const mixed: CaptionItem[] = [];
+  const maxLen = Math.max(islamic.length, motivational.length);
+  for (let i = 0; i < maxLen; i++) {
+    if (i < islamic.length) mixed.push(islamic[i]);
+    if (i < motivational.length) mixed.push(motivational[i]);
+  }
+  return mixed;
+}
 
 export default function App() {
   const { isInstalled } = usePWAInstall();
@@ -44,6 +72,79 @@ export default function App() {
   const [brandDrawerOpen, setBrandDrawerOpen] = useState<boolean>(false);
   const [welcomeOpen, setWelcomeOpen] = useState<boolean>(() => !isInApp);
   const [welcomeContext, setWelcomeContext] = useState<'startup' | 'download'>('startup');
+
+  // হেডার ও ক্যাপশন জেনারেটরের জন্য একক ফিল্টার ও সার্চ স্টেট
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  const [subTopic, setSubTopic] = useState<CaptionSubTopic>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [filterSelectionTick, setFilterSelectionTick] = useState<number>(0);
+
+  const {
+    favoriteIds,
+    customSaved,
+    toggleFavoriteId,
+    isFavorite,
+    saveCustomCaption,
+  } = useFavoriteCaptions();
+
+  const savedPool = useMemo(() => {
+    const libraryFavorites = favoriteIds
+      .map((id) => CAPTIONS_LIBRARY.find((item) => item.id === id))
+      .filter((item): item is CaptionItem => Boolean(item));
+    return [...customSaved, ...libraryFavorites];
+  }, [favoriteIds, customSaved]);
+
+  const totalCaptionCount = CAPTIONS_LIBRARY.length;
+  const categoryCounts = useMemo<Record<CaptionCategory, number>>(() => {
+    const counts: Record<CaptionCategory, number> = {
+      islamic: 0,
+      motivational: 0,
+    };
+    for (const item of CAPTIONS_LIBRARY) {
+      counts[item.category] = (counts[item.category] ?? 0) + 1;
+    }
+    return counts;
+  }, []);
+
+  const filteredPool = useMemo(() => {
+    const q = searchQuery.trim();
+    const source = categoryFilter === 'saved' ? savedPool : CAPTIONS_LIBRARY;
+
+    const scored: { item: CaptionItem; score: number }[] = [];
+    for (const item of source) {
+      if (
+        categoryFilter !== 'saved' &&
+        categoryFilter !== 'all' &&
+        item.category !== categoryFilter
+      ) {
+        continue;
+      }
+      if (subTopic !== 'all' && item.subTopic !== subTopic) continue;
+
+      if (q) {
+        const score = matchAndScoreCaption(
+          item,
+          q,
+          ALL_SUBTOPIC_LABELS[item.subTopic],
+          CATEGORY_LABELS[item.category]
+        );
+        if (score > 0) {
+          scored.push({ item, score });
+        }
+      } else {
+        scored.push({ item, score: 1 });
+      }
+    }
+
+    if (q) {
+      scored.sort((a, b) => b.score - a.score);
+      return scored.map((entry) => entry.item);
+    }
+
+    const matched = scored.map((entry) => entry.item);
+    return categoryFilter === 'all' ? interleaveCaptions(matched) : matched;
+  }, [categoryFilter, savedPool, subTopic, searchQuery]);
+
   const downloadCountRef = useRef<number>((() => {
     try {
       const raw = localStorage.getItem(DOWNLOAD_COUNT_KEY);
@@ -120,7 +221,30 @@ export default function App() {
     }
   };
 
+  const handleCategoryChange = (nextCategory: CategoryFilter) => {
+    setActiveOccasionFilter(null);
+    setCategoryFilter(nextCategory);
+    setSubTopic('all');
+    setFilterSelectionTick((t) => t + 1);
+  };
+
+  const handleSubTopicChange = (nextSubTopic: CaptionSubTopic) => {
+    setActiveOccasionFilter(null);
+    setSubTopic(nextSubTopic);
+    setFilterSelectionTick((t) => t + 1);
+  };
+
+  const handleResetSearchFilters = () => {
+    setActiveOccasionFilter(null);
+    setSearchQuery('');
+    setSubTopic('all');
+    setFilterSelectionTick((t) => t + 1);
+  };
+
   const handleViewOccasionCaptions = (occasion: DayOccasion) => {
+    setCategoryFilter(occasion.category);
+    setSubTopic('all');
+    setSearchQuery('');
     setActiveOccasionFilter(occasion);
     setOccasionTrigger((n) => n + 1);
     setActiveTab('captions');
@@ -143,9 +267,20 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleQuickComposeCaption = () => {
+    setActiveTab('captions');
+    window.setTimeout(() => {
+      const textarea = document.getElementById('custom-caption-textarea') as HTMLTextAreaElement | null;
+      if (textarea) {
+        textarea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        textarea.focus();
+      }
+    }, 240);
+  };
+
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen flex flex-col pt-14 md:pt-16 bg-slate-50 dark:bg-[#0D1515] text-slate-900 dark:text-slate-100 transition-colors duration-200 overflow-x-clip">
+      <div className="relative min-h-screen flex flex-col bg-canvas text-ink transition-colors duration-200 overflow-x-clip">
         <FloatingCaptionsBackdrop />
         <Header
           activeTab={activeTab}
@@ -154,9 +289,21 @@ export default function App() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           onOpenBrandKit={() => setBrandDrawerOpen(true)}
+          onQuickComposeCaption={handleQuickComposeCaption}
           brandKit={brandKit}
           isDark={isDark}
           onToggleTheme={toggleTheme}
+          categoryFilter={categoryFilter}
+          subTopic={subTopic}
+          searchQuery={searchQuery}
+          totalCaptionCount={totalCaptionCount}
+          categoryCounts={categoryCounts}
+          savedCount={savedPool.length}
+          matchedCount={filteredPool.length}
+          onChangeCategory={handleCategoryChange}
+          onChangeSubTopic={handleSubTopicChange}
+          onChangeSearchQuery={setSearchQuery}
+          onResetSearchFilters={handleResetSearchFilters}
         />
 
         <main className="relative z-10 flex-1 pb-4 md:pb-8">
@@ -191,6 +338,21 @@ export default function App() {
                   occasionFilter={activeOccasionFilter}
                   occasionTrigger={occasionTrigger}
                   onClearOccasionFilter={() => setActiveOccasionFilter(null)}
+                  categoryFilter={categoryFilter}
+                  subTopic={subTopic}
+                  searchQuery={searchQuery}
+                  filteredPool={filteredPool}
+                  totalCaptionCount={totalCaptionCount}
+                  savedPoolCount={savedPool.length}
+                  customSaved={customSaved}
+                  filterSelectionTick={filterSelectionTick}
+                  isFavorite={isFavorite}
+                  toggleFavoriteId={toggleFavoriteId}
+                  saveCustomCaption={saveCustomCaption}
+                  onChangeCategory={handleCategoryChange}
+                  onChangeSubTopic={handleSubTopicChange}
+                  onChangeSearchQuery={setSearchQuery}
+                  onResetSearchFilters={handleResetSearchFilters}
                 />
               </motion.div>
             )}

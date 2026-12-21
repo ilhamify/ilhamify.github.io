@@ -30,7 +30,7 @@ function applyThemeToDocument(mode: AppThemeMode) {
 
   const metaThemeColor = document.querySelector('meta[name="theme-color"]');
   if (metaThemeColor) {
-    metaThemeColor.setAttribute('content', isDark ? '#0D1515' : '#4E7272');
+    metaThemeColor.setAttribute('content', isDark ? '#263A3A' : '#4E7272');
   }
 }
 

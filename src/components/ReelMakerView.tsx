@@ -1012,12 +1012,12 @@ export function ReelMakerView({
     <div className="max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-8">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* ডান/উপর স্টেজ: ৯:১৬ রিল প্রিভিউ ও ভিডিও ডাউনলোড */}
-        <div className="lg:col-span-6 lg:order-2 lg:sticky lg:top-24 space-y-4">
+        <div className="lg:col-span-6 lg:order-2 lg:sticky lg:top-[10.75rem] space-y-4">
           <ScrollReveal delayMs={50}>
-            <div className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 md:p-6 space-y-4 transition-colors duration-200">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
-              <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
-                <span className="font-semibold text-slate-900 dark:text-slate-100">
+            <div className="bg-card border border-line rounded-2xl p-4 md:p-6 space-y-4 surface-card-shadow transition-colors duration-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
+              <div className="text-xs text-ink-muted flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                <span className="font-semibold text-ink">
                   ৯:১৬ রিল প্রিভিউ
                 </span>
                 <span aria-hidden="true">·</span>
@@ -1026,17 +1026,17 @@ export function ReelMakerView({
                   {settings.resolution === '1080p' ? '১০৮০পি' : '৭২০পি'}
                 </span>
               </div>
-              <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
+              <span className="text-xs tabular-nums text-ink-muted shrink-0">
                 {formatBanglaSeconds(progress * settings.duration)} /{' '}
                 {formatBanglaSeconds(settings.duration)}
               </span>
             </div>
 
-            <div className="py-4 px-2.5 sm:px-4 bg-slate-100/80 dark:bg-[#0A1111] rounded-xl flex justify-center overflow-hidden">
+            <div className="py-4 px-2.5 sm:px-4 bg-inset rounded-xl flex justify-center overflow-hidden">
               <div ref={stageScope} className="w-full flex justify-center">
                 <canvas
                   ref={previewCanvasRef}
-                  className="w-full max-w-[280px] sm:max-w-[300px] aspect-[9/16] rounded-2xl shadow-lg border border-slate-300/70 dark:border-slate-800"
+                  className="w-full max-w-[280px] sm:max-w-[300px] aspect-[9/16] rounded-2xl shadow-lg border border-line"
                 />
               </div>
             </div>
@@ -1046,7 +1046,7 @@ export function ReelMakerView({
                 type="button"
                 onClick={() => setIsPlaying((p) => !p)}
                 aria-label={isPlaying ? 'প্রিভিউ থামান' : 'প্রিভিউ চালান'}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-slate-900 dark:bg-teal-700 text-white hover:bg-slate-800 dark:hover:bg-teal-600 transition-colors shrink-0"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-brand text-white hover:bg-brand-hover transition-colors shrink-0"
               >
                 {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
               </button>
@@ -1055,7 +1055,7 @@ export function ReelMakerView({
                 type="button"
                 onClick={handleRestart}
                 aria-label="শুরু থেকে চালান"
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-white dark:bg-[#192828] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#213333] transition-colors shrink-0"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-card-alt border border-line text-ink-secondary hover:bg-inset transition-colors shrink-0"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -1071,12 +1071,12 @@ export function ReelMakerView({
                   setIsPlaying(false);
                   setProgress(parseFloat(e.target.value));
                 }}
-                className="flex-1 accent-teal-700 dark:accent-teal-400 cursor-pointer"
+                className="flex-1 accent-brand cursor-pointer"
               />
             </div>
 
             {/* ভিডিও ডাউনলোড ও স্ট্যাটাস */}
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+            <div className="pt-3 border-t border-line space-y-3">
               <AnimatePresence mode="wait" initial={false}>
                 {exportState === 'recording' ? (
                   <motion.div
@@ -1085,30 +1085,30 @@ export function ReelMakerView({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
                     transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                    className="p-4 bg-slate-50 dark:bg-[#0E1717] border border-slate-200 dark:border-slate-700 rounded-xl space-y-3"
+                    className="p-4 bg-inset border border-line rounded-xl space-y-3"
                   >
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-900 dark:text-slate-100">
+                    <span className="font-medium text-ink">
                       {exportStatusMessage}
                     </span>
-                    <span className="tabular-nums font-semibold text-teal-700 dark:text-teal-300">
+                    <span className="tabular-nums font-semibold text-brand-text">
                       {toBanglaNumber(exportProgress)}%
                     </span>
                   </div>
-                  <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                  <div className="w-full h-2 bg-line rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-teal-700 dark:bg-teal-400 transition-all duration-150"
+                      className="h-full bg-brand transition-all duration-150"
                       style={{ width: `${exportProgress}%` }}
                     />
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="text-[11px] text-ink-muted">
                       ভিডিও তৈরি শেষ না হওয়া পর্যন্ত এই ট্যাবটি খোলা রাখুন
                     </span>
                     <button
                       type="button"
                       onClick={handleCancelExport}
-                      className="min-h-[36px] px-3 py-1 text-xs font-medium text-rose-700 dark:text-rose-300 bg-white dark:bg-[#192828] border border-rose-200 dark:border-rose-800/70 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-1"
+                      className="min-h-[36px] px-3 py-1 text-xs font-medium text-rose-700 dark:text-rose-300 bg-card border border-rose-200 dark:border-rose-800/70 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-1"
                     >
                       <X className="w-3.5 h-3.5" />
                       বাতিল
@@ -1125,7 +1125,7 @@ export function ReelMakerView({
                   className="space-y-2.5"
                 >
                   <div className="flex flex-col gap-3">
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                    <div className="text-xs text-ink-muted">
                       {exportState === 'ready' ? (
                         <span className="text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-1.5">
                           <Check className="w-4 h-4 shrink-0" />
@@ -1147,7 +1147,7 @@ export function ReelMakerView({
                           type="button"
                           onClick={handleShareVideo}
                           disabled={isSharing}
-                          className="flex-1 min-w-[130px] min-h-[46px] px-3.5 py-2.5 text-sm font-semibold text-teal-800 dark:text-teal-100 bg-teal-50 dark:bg-teal-900/50 border border-teal-300 dark:border-teal-700/70 rounded-xl hover:bg-teal-100 dark:hover:bg-teal-800/60 disabled:opacity-60 transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+                          className="flex-1 min-w-[130px] min-h-[46px] px-3.5 py-2.5 text-sm font-semibold text-brand-text bg-brand-soft border border-brand-border rounded-xl hover:bg-teal-100 dark:hover:bg-teal-900/60 disabled:opacity-60 transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
                         >
                           <Share2 className="w-4 h-4 shrink-0" />
                           {isSharing ? 'শেয়ার হচ্ছে...' : 'শেয়ার করুন'}
@@ -1158,7 +1158,7 @@ export function ReelMakerView({
                         <a
                           href={exportedVideoUrl}
                           download={exportedFileName || `ilhamify-reel-${settings.duration}s.${exportedExt}`}
-                          className="flex-1 min-w-[130px] min-h-[46px] px-3.5 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#192828] border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-[#213333] transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+                          className="flex-1 min-w-[130px] min-h-[46px] px-3.5 py-2.5 text-sm font-semibold text-ink-secondary bg-card-alt border border-line rounded-xl hover:bg-inset transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
                         >
                           <Download className="w-4 h-4 shrink-0" />
                           ফাইল সেভ করুন
@@ -1169,7 +1169,7 @@ export function ReelMakerView({
                         <button
                           type="button"
                           onClick={handleDownloadFallbackFrame}
-                          className="flex-1 min-w-[150px] min-h-[46px] px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-slate-100 dark:bg-[#1E2E2E] border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-200 dark:hover:bg-[#273B3B] transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+                          className="flex-1 min-w-[150px] min-h-[46px] px-4 py-2.5 text-sm font-semibold text-ink bg-inset border border-line rounded-xl hover:bg-line/70 transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
                         >
                           <Download className="w-4 h-4 shrink-0" />
                           ছবি ডাউনলোড করুন
@@ -1180,7 +1180,7 @@ export function ReelMakerView({
                         whileTap={{ scale: 0.97 }}
                         type="button"
                         onClick={handleExportVideo}
-                        className="w-full sm:w-auto sm:flex-1 min-w-[170px] min-h-[46px] px-5 py-2.5 text-sm font-semibold text-white bg-teal-700 rounded-xl hover:bg-teal-800 dark:hover:bg-teal-500 transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+                        className="w-full sm:w-auto sm:flex-1 min-w-[170px] min-h-[46px] px-5 py-2.5 text-sm font-semibold text-white bg-brand rounded-xl hover:bg-brand-hover transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
                       >
                         <Film className="w-4 h-4 shrink-0" />
                         ভিডিও ডাউনলোড করুন
@@ -1196,7 +1196,7 @@ export function ReelMakerView({
                           ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
                           : shareFeedback.type === 'error'
                             ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/70'
-                            : 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200 border-teal-200 dark:border-teal-800/70'
+                            : 'bg-brand-soft text-brand-text border-brand-border'
                       }`}
                     >
                       {shareFeedback.message}
@@ -1213,18 +1213,18 @@ export function ReelMakerView({
         {/* বাম কন্ট্রোল কলাম */}
         <div className="lg:col-span-6 lg:order-1 space-y-5">
           <div className="space-y-1">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            <h1 className="text-2xl font-bold tracking-tight text-ink">
               রিল মেকার
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-ink-secondary">
               হালকা মোশন, বাংলা ক্যাপশন এবং কাস্টম নাম ও লোগো দিয়ে ৯:১৬ শর্ট ভিডিও তৈরি করুন।
             </p>
           </div>
 
           {/* রিলের লেখা */}
           <ScrollReveal>
-            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3.5 transition-colors duration-200">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <section className="bg-card border border-line rounded-2xl p-4 sm:p-5 space-y-3.5 surface-card-shadow transition-colors duration-200">
+              <h2 className="text-sm font-semibold text-ink">
                 রিলের ক্যাপশন
               </h2>
               <textarea
@@ -1232,23 +1232,23 @@ export function ReelMakerView({
                 value={caption}
                 onChange={(e) => onChangeCaption(e.target.value)}
                 placeholder="রিল ভিডিওর জন্য বাংলা ক্যাপশন লিখুন..."
-                className="w-full p-3 text-sm leading-relaxed text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-slate-50 dark:bg-[#0E1717] border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:bg-white dark:focus:bg-[#121D1D] focus:border-teal-700 dark:focus:border-teal-400 resize-y"
+                className="w-full p-3 text-sm leading-relaxed text-ink placeholder:text-ink-muted bg-inset border border-line rounded-xl focus:outline-none focus:bg-card focus:border-brand resize-y"
               />
               <input
                 type="text"
                 value={attribution}
                 onChange={(e) => onChangeAttribution(e.target.value)}
                 placeholder="ঐচ্ছিক ছোট শিরোনাম বা সূত্র"
-                className="w-full h-10 px-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-slate-50 dark:bg-[#0E1717] border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:bg-white dark:focus:bg-[#121D1D] focus:border-teal-700 dark:focus:border-teal-400"
+                className="w-full h-10 px-3 text-sm text-ink placeholder:text-ink-muted bg-inset border border-line rounded-xl focus:outline-none focus:bg-card focus:border-brand"
               />
             </section>
           </ScrollReveal>
 
           {/* মোশন ও সময়কাল */}
           <ScrollReveal delayMs={50}>
-            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 transition-colors duration-200">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+            <section className="bg-card border border-line rounded-2xl p-4 sm:p-5 space-y-4 surface-card-shadow transition-colors duration-200">
+            <h2 className="text-sm font-semibold text-ink flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-ink-muted" />
               মোশন ও সময়কাল
             </h2>
 
@@ -1265,14 +1265,14 @@ export function ReelMakerView({
                     }}
                     className={`min-h-[56px] px-3.5 py-2.5 rounded-xl border text-left transition-colors ${
                       active
-                        ? 'bg-teal-700 text-white border-teal-700'
-                        : 'bg-white dark:bg-[#192828] text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                        ? 'bg-brand text-white border-brand'
+                        : 'bg-card-alt text-ink border-line hover:border-line-strong'
                     }`}
                   >
                     <div className="text-xs font-semibold">{m.label}</div>
                     <div
                       className={`text-[11px] mt-0.5 ${
-                        active ? 'text-teal-100' : 'text-slate-500 dark:text-slate-400'
+                        active ? 'text-teal-100' : 'text-ink-muted'
                       }`}
                     >
                       {m.desc}
@@ -1284,7 +1284,7 @@ export function ReelMakerView({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
               <div>
-                <span className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                <span className="block text-xs font-medium text-ink-secondary mb-1.5">
                   ভিডিওর দৈর্ঘ্য
                 </span>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -1298,8 +1298,8 @@ export function ReelMakerView({
                       }}
                       className={`min-h-[40px] px-1.5 rounded-lg border text-[11px] sm:text-xs font-semibold tabular-nums leading-tight transition-colors ${
                         settings.duration === dur
-                          ? 'bg-slate-900 dark:bg-teal-700 text-white border-slate-900 dark:border-teal-700'
-                          : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-[#213333]'
+                          ? 'bg-brand text-white border-brand'
+                          : 'bg-card-alt text-ink-secondary border-line hover:bg-inset'
                       }`}
                     >
                       {toBanglaNumber(dur)} সেকেন্ড
@@ -1309,7 +1309,7 @@ export function ReelMakerView({
               </div>
 
               <div>
-                <span className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                <span className="block text-xs font-medium text-ink-secondary mb-1.5">
                   ভিডিওর মান
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -1318,8 +1318,8 @@ export function ReelMakerView({
                     onClick={() => setSettings((s) => ({ ...s, resolution: '720p' }))}
                     className={`min-h-[40px] px-2 rounded-lg border text-[11px] sm:text-xs font-semibold tabular-nums leading-tight transition-colors ${
                       settings.resolution === '720p'
-                        ? 'bg-slate-900 dark:bg-teal-700 text-white border-slate-900 dark:border-teal-700'
-                        : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-[#213333]'
+                        ? 'bg-brand text-white border-brand'
+                        : 'bg-card-alt text-ink-secondary border-line hover:bg-inset'
                     }`}
                   >
                     ৭২০পি এইচডি
@@ -1329,8 +1329,8 @@ export function ReelMakerView({
                     onClick={() => setSettings((s) => ({ ...s, resolution: '1080p' }))}
                     className={`min-h-[40px] px-2 rounded-lg border text-[11px] sm:text-xs font-semibold tabular-nums leading-tight transition-colors ${
                       settings.resolution === '1080p'
-                        ? 'bg-slate-900 dark:bg-teal-700 text-white border-slate-900 dark:border-teal-700'
-                        : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-[#213333]'
+                        ? 'bg-brand text-white border-brand'
+                        : 'bg-card-alt text-ink-secondary border-line hover:bg-inset'
                     }`}
                   >
                     ১০৮০পি ফুল এইচডি
@@ -1340,7 +1340,7 @@ export function ReelMakerView({
             </div>
 
             <div className="flex items-center justify-between pt-1">
-              <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <span className="text-xs font-medium text-ink-secondary">
                 ভাসমান আলোর কণা দেখান
               </span>
               <button
@@ -1352,7 +1352,7 @@ export function ReelMakerView({
                   setSettings((s) => ({ ...s, showParticles: !s.showParticles }))
                 }
                 className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
-                  settings.showParticles ? 'bg-teal-700' : 'bg-slate-300 dark:bg-slate-700'
+                  settings.showParticles ? 'bg-brand' : 'bg-line-strong'
                 }`}
               >
                 <span
@@ -1367,13 +1367,13 @@ export function ReelMakerView({
 
           {/* অডিও আপলোড ও প্রিভিউ */}
           <ScrollReveal delayMs={50}>
-            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3.5 transition-colors duration-200">
+            <section className="bg-card border border-line rounded-2xl p-4 sm:p-5 space-y-3.5 surface-card-shadow transition-colors duration-200">
             <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <Music className="w-4 h-4 text-teal-700 dark:text-teal-300 shrink-0" />
+              <h2 className="text-sm font-semibold text-ink flex items-center gap-2">
+                <Music className="w-4 h-4 text-brand-text shrink-0" />
                 রিলের অডিও (ঐচ্ছিক)
               </h2>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              <span className="text-[11px] text-ink-muted">
                 MP3, WAV, M4A, OGG · সর্বোচ্চ ১৫ মেগাবাইট
               </span>
             </div>
@@ -1387,7 +1387,7 @@ export function ReelMakerView({
             />
 
             {audioFileUrl ? (
-              <div className="p-3.5 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-xl space-y-3">
+              <div className="p-3.5 bg-brand-soft border border-brand-border rounded-xl space-y-3">
                 <audio
                   ref={audioElementRef}
                   src={audioFileUrl}
@@ -1414,17 +1414,17 @@ export function ReelMakerView({
                     type="button"
                     onClick={handleToggleAudioPlay}
                     aria-label={isAudioPlaying ? 'অডিও থামান' : 'অডিও চালান'}
-                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-teal-700 text-white hover:bg-teal-800 dark:hover:bg-teal-500 transition-colors shrink-0"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-brand text-white hover:bg-brand-hover transition-colors shrink-0"
                   >
                     {isAudioPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                   </motion.button>
 
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                      <p className="text-xs sm:text-sm font-semibold text-ink truncate">
                         {audioFileName}
                       </p>
-                      <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
+                      <span className="text-[11px] tabular-nums text-ink-muted shrink-0">
                         {formatFileSizeMb(audioFileSize)}
                       </span>
                     </div>
@@ -1444,24 +1444,24 @@ export function ReelMakerView({
                             audioElementRef.current.currentTime = nextTime;
                           }
                         }}
-                        className="flex-1 min-w-0 accent-teal-700 dark:accent-teal-400 cursor-pointer"
+                        className="flex-1 min-w-0 accent-brand cursor-pointer"
                       />
-                      <span className="text-[11px] tabular-nums text-slate-600 dark:text-slate-300 shrink-0">
+                      <span className="text-[11px] tabular-nums text-ink-secondary shrink-0">
                         {formatAudioTime(audioCurrentTime)} / {formatAudioTime(audioDuration)}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-teal-200/70 dark:border-teal-800/60">
-                  <span className="text-[11px] text-slate-600 dark:text-slate-300">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-brand-border/70">
+                  <span className="text-[11px] text-ink-secondary">
                     আপলোড করা অডিও কেবল এই ব্রাউজার সেশনে লোকালি প্রিভিউ হবে।
                   </span>
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={() => audioInputRef.current?.click()}
-                      className="min-h-[36px] px-3 py-1.5 text-xs font-medium text-teal-800 dark:text-teal-100 bg-white dark:bg-[#192828] border border-teal-200 dark:border-teal-700/70 rounded-lg hover:bg-teal-100 dark:hover:bg-[#213333] transition-colors whitespace-nowrap"
+                      className="min-h-[36px] px-3 py-1.5 text-xs font-medium text-brand-text bg-card border border-brand-border rounded-lg hover:bg-card-alt transition-colors whitespace-nowrap"
                     >
                       পরিবর্তন করুন
                     </button>
@@ -1469,7 +1469,7 @@ export function ReelMakerView({
                       type="button"
                       onClick={handleRemoveAudio}
                       aria-label="অডিও মুছুন"
-                      className="min-h-[36px] px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-300 bg-white dark:bg-[#192828] border border-rose-200 dark:border-rose-800/70 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors flex items-center gap-1 whitespace-nowrap"
+                      className="min-h-[36px] px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-300 bg-card border border-rose-200 dark:border-rose-800/70 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors flex items-center gap-1 whitespace-nowrap"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       মুছুন
@@ -1483,17 +1483,17 @@ export function ReelMakerView({
                   whileTap={{ scale: 0.99 }}
                   type="button"
                   onClick={() => audioInputRef.current?.click()}
-                  className="w-full py-4 px-4 border border-dashed border-teal-300 dark:border-teal-700/80 rounded-xl bg-teal-50/70 dark:bg-teal-950/35 hover:bg-teal-100/70 dark:hover:bg-teal-900/45 hover:border-teal-700 dark:hover:border-teal-400 transition-colors flex flex-col sm:flex-row items-center justify-center gap-3 text-center sm:text-left"
+                  className="w-full py-4 px-4 border border-dashed border-brand-border rounded-xl bg-brand-soft hover:bg-teal-100/80 dark:hover:bg-teal-900/50 hover:border-brand transition-colors flex flex-col sm:flex-row items-center justify-center gap-3 text-center sm:text-left"
                 >
-                  <span className="min-h-[40px] px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-teal-700 rounded-lg inline-flex items-center gap-2 shrink-0">
+                  <span className="min-h-[40px] px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-brand rounded-lg inline-flex items-center gap-2 shrink-0">
                     <Upload className="w-4 h-4" />
                     ডিভাইস থেকে অডিও যুক্ত করুন
                   </span>
-                  <span className="text-xs text-slate-600 dark:text-slate-300">
+                  <span className="text-xs text-ink-secondary">
                     MP3, WAV, M4A বা OGG ফাইল নির্বাচন করে রিলের সাথে শুনুন
                   </span>
                 </motion.button>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-ink-muted">
                   নোট: আপলোড করা অডিও কেবল আপনার ব্রাউজারেই লোকাল প্রিভিউর জন্য ব্যবহৃত হয় এবং সার্ভারে সংরক্ষণ করা হয় না।
                 </p>
               </div>
@@ -1566,9 +1566,9 @@ export function ReelMakerView({
 
           {/* বাংলা ফন্ট ও আকার */}
           <ScrollReveal delayMs={50}>
-            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 transition-colors duration-200">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Type className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+            <section className="bg-card border border-line rounded-2xl p-4 sm:p-5 space-y-4 surface-card-shadow transition-colors duration-200">
+            <h2 className="text-sm font-semibold text-ink flex items-center gap-2">
+              <Type className="w-4 h-4 text-ink-muted" />
               বাংলা ফন্ট
             </h2>
 
@@ -1582,8 +1582,8 @@ export function ReelMakerView({
                     onClick={() => setSettings((s) => ({ ...s, typographyId: preset.id }))}
                     className={`min-h-[42px] px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-medium rounded-xl border transition-colors text-left leading-snug ${
                       active
-                        ? 'bg-teal-700 text-white border-teal-700'
-                        : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                        ? 'bg-brand text-white border-brand'
+                        : 'bg-card-alt text-ink-secondary border-line hover:border-line-strong'
                     }`}
                   >
                     {preset.name}
@@ -1595,8 +1595,8 @@ export function ReelMakerView({
             <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4 items-center">
               <div>
                 <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="font-medium text-slate-700 dark:text-slate-300">ফন্টের আকার</span>
-                  <span className="tabular-nums text-slate-500 dark:text-slate-400">
+                  <span className="font-medium text-ink-secondary">ফন্টের আকার</span>
+                  <span className="tabular-nums text-ink-muted">
                     {toBanglaNumber(settings.fontSize)}
                   </span>
                 </div>
@@ -1609,12 +1609,12 @@ export function ReelMakerView({
                   onChange={(e) =>
                     setSettings((s) => ({ ...s, fontSize: parseInt(e.target.value, 10) }))
                   }
-                  className="w-full accent-teal-700 dark:accent-teal-400 cursor-pointer"
+                  className="w-full accent-brand cursor-pointer"
                 />
               </div>
 
               <div>
-                <span className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                <span className="block text-xs font-medium text-ink-secondary mb-1.5">
                   সাজানো
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -1623,8 +1623,8 @@ export function ReelMakerView({
                     onClick={() => setSettings((s) => ({ ...s, textAlign: 'center' }))}
                     className={`min-h-[38px] rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium transition-colors ${
                       settings.textAlign === 'center'
-                        ? 'bg-slate-900 dark:bg-teal-700 text-white border-slate-900 dark:border-teal-700'
-                        : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                        ? 'bg-brand text-white border-brand'
+                        : 'bg-card-alt text-ink-secondary border-line'
                     }`}
                   >
                     <AlignCenter className="w-3.5 h-3.5" />
@@ -1635,8 +1635,8 @@ export function ReelMakerView({
                     onClick={() => setSettings((s) => ({ ...s, textAlign: 'left' }))}
                     className={`min-h-[38px] rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium transition-colors ${
                       settings.textAlign === 'left'
-                        ? 'bg-slate-900 dark:bg-teal-700 text-white border-slate-900 dark:border-teal-700'
-                        : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                        ? 'bg-brand text-white border-brand'
+                        : 'bg-card-alt text-ink-secondary border-line'
                     }`}
                   >
                     <AlignLeft className="w-3.5 h-3.5" />
@@ -1650,16 +1650,16 @@ export function ReelMakerView({
 
           {/* কাস্টম নাম ও লোগো */}
           <ScrollReveal delayMs={50}>
-            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 transition-colors duration-200">
+            <section className="bg-card border border-line rounded-2xl p-4 sm:p-5 space-y-3 surface-card-shadow transition-colors duration-200">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <Stamp className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+              <h2 className="text-sm font-semibold text-ink flex items-center gap-2">
+                <Stamp className="w-4 h-4 text-ink-muted" />
                 কাস্টম নাম ও লোগো
               </h2>
               <button
                 type="button"
                 onClick={onOpenBrandKit}
-                className="text-xs font-semibold text-teal-700 dark:text-teal-300 hover:text-teal-800 dark:hover:text-teal-200 transition-colors whitespace-nowrap"
+                className="text-xs font-semibold text-brand-text hover:underline transition-colors whitespace-nowrap"
               >
                 পরিবর্তন করুন
               </button>
@@ -1670,8 +1670,8 @@ export function ReelMakerView({
                 onClick={() => onUpdateBrandKit({ showHandle: !brandKit.showHandle })}
                 className={`min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
                   brandKit.showHandle
-                    ? 'bg-teal-50 dark:bg-teal-900/50 text-teal-800 dark:text-teal-100 border-teal-200 dark:border-teal-700/60'
-                    : 'bg-white dark:bg-[#192828] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                    ? 'bg-brand-soft text-brand-text border-brand-border'
+                    : 'bg-card-alt text-ink-secondary border-line'
                 }`}
               >
                 {brandKit.showHandle ? 'নাম: চালু' : 'নাম: বন্ধ'}
@@ -1682,8 +1682,8 @@ export function ReelMakerView({
                 onClick={() => onUpdateBrandKit({ showLogo: !brandKit.showLogo })}
                 className={`min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
                   brandKit.showLogo && brandKit.logoDataUrl
-                    ? 'bg-teal-50 dark:bg-teal-900/50 text-teal-800 dark:text-teal-100 border-teal-200 dark:border-teal-700/60'
-                    : 'bg-white dark:bg-[#192828] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                    ? 'bg-brand-soft text-brand-text border-brand-border'
+                    : 'bg-card-alt text-ink-secondary border-line'
                 }`}
               >
                 {brandKit.logoDataUrl

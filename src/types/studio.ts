@@ -2,6 +2,8 @@ export type StudioTab = 'captions' | 'card' | 'reel';
 
 export type CaptionCategory = 'islamic' | 'motivational';
 
+export type CategoryFilter = 'all' | CaptionCategory | 'saved';
+
 export type IslamicSubTopic =
   | 'sabr'
   | 'shukr'
