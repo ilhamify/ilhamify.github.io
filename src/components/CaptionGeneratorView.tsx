@@ -10,6 +10,7 @@ import {
   Search,
   SlidersHorizontal,
   Star,
+  X,
 } from 'lucide-react';
 import { CAPTIONS_LIBRARY } from '../data/captions';
 import {
@@ -25,6 +26,7 @@ import {
 } from '../types/studio';
 import { toBanglaNumber } from '../utils/banglaDigits';
 import { DayOccasion } from '../utils/calendarDates';
+import { matchAndScoreCaption } from '../utils/captionSearch';
 import { ScrollReveal } from './ScrollReveal';
 
 interface CaptionGeneratorViewProps {
@@ -39,16 +41,18 @@ interface CaptionGeneratorViewProps {
   onClearOccasionFilter: () => void;
 }
 
+const CATEGORY_ORDER: CaptionCategory[] = ['islamic', 'motivational'];
+
+const CATEGORY_LABELS: Record<CaptionCategory, string> = {
+  islamic: 'ইসলামিক',
+  motivational: 'মোটিভেশনাল',
+};
+
 type CategoryFilter = 'all' | CaptionCategory | 'saved';
 
 function interleaveCaptions(items: CaptionItem[]): CaptionItem[] {
-  const islamic: CaptionItem[] = [];
-  const motivational: CaptionItem[] = [];
-  for (const item of items) {
-    if (item.category === 'islamic') islamic.push(item);
-    else motivational.push(item);
-  }
-
+  const islamic = items.filter((item) => item.category === 'islamic');
+  const motivational = items.filter((item) => item.category === 'motivational');
   if (islamic.length === 0 || motivational.length === 0) return items;
 
   const mixed: CaptionItem[] = [];
@@ -143,6 +147,7 @@ export function CaptionGeneratorView({
 }: CaptionGeneratorViewProps) {
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [categoryMenuOpen, setCategoryMenuOpen] = useState<boolean>(false);
+  const [keywordMenuOpen, setKeywordMenuOpen] = useState<boolean>(false);
   const [subTopic, setSubTopic] = useState<CaptionSubTopic>('all');
   const [batchSize, setBatchSize] = useState<number>(5);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -153,6 +158,7 @@ export function CaptionGeneratorView({
   const captionListTopRef = useRef<HTMLDivElement>(null);
   const highlightTimerRef = useRef<number | null>(null);
   const categoryMenuRef = useRef<HTMLDivElement>(null);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     return () => {
@@ -188,6 +194,32 @@ export function CaptionGeneratorView({
     };
   }, [categoryMenuOpen]);
 
+  useEffect(() => {
+    if (!keywordMenuOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(event.target as Node)
+      ) {
+        setKeywordMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setKeywordMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [keywordMenuOpen]);
+
   const {
     favoriteIds,
     customSaved,
@@ -220,25 +252,41 @@ export function CaptionGeneratorView({
   }, [categoryFilter]);
 
   const filteredPool = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = searchQuery.trim();
     const source = categoryFilter === 'saved' ? savedPool : CAPTIONS_LIBRARY;
 
-    const matched = source.filter((item) => {
+    const scored: { item: CaptionItem; score: number }[] = [];
+    for (const item of source) {
       if (
         categoryFilter !== 'saved' &&
         categoryFilter !== 'all' &&
         item.category !== categoryFilter
       ) {
-        return false;
+        continue;
       }
-      if (subTopic !== 'all' && item.subTopic !== subTopic) return false;
-      if (q) {
-        const hay = `${item.text} ${item.attribution} ${ALL_SUBTOPIC_LABELS[item.subTopic]}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+      if (subTopic !== 'all' && item.subTopic !== subTopic) continue;
 
+      if (q) {
+        const score = matchAndScoreCaption(
+          item,
+          q,
+          ALL_SUBTOPIC_LABELS[item.subTopic],
+          CATEGORY_LABELS[item.category]
+        );
+        if (score > 0) {
+          scored.push({ item, score });
+        }
+      } else {
+        scored.push({ item, score: 1 });
+      }
+    }
+
+    if (q) {
+      scored.sort((a, b) => b.score - a.score);
+      return scored.map((entry) => entry.item);
+    }
+
+    const matched = scored.map((entry) => entry.item);
     return categoryFilter === 'all' ? interleaveCaptions(matched) : matched;
   }, [categoryFilter, savedPool, subTopic, searchQuery]);
 
@@ -250,6 +298,7 @@ export function CaptionGeneratorView({
     onClearOccasionFilter();
     setCategoryFilter(nextCategory);
     setCategoryMenuOpen(false);
+    setKeywordMenuOpen(false);
     setSubTopic('all');
     setListCycle((c) => c + 1);
     if (nextCategory === 'saved') return;
@@ -325,6 +374,7 @@ export function CaptionGeneratorView({
 
     setCategoryFilter(occasionFilter.category);
     setCategoryMenuOpen(false);
+    setKeywordMenuOpen(false);
     setSubTopic('all');
     setSearchQuery('');
 
@@ -415,15 +465,20 @@ export function CaptionGeneratorView({
     setTimeout(() => setCopiedEditor(false), 2000);
   };
 
+  // একক সোর্স (CAPTIONS_LIBRARY) থেকে মোট ও ক্যাটাগরিভিত্তিক সংখ্যা গণনা
   const totalCaptionCount = CAPTIONS_LIBRARY.length;
-  const islamicCount = useMemo(
-    () => CAPTIONS_LIBRARY.filter((c) => c.category === 'islamic').length,
-    []
-  );
-  const motivationalCount = useMemo(
-    () => CAPTIONS_LIBRARY.filter((c) => c.category === 'motivational').length,
-    []
-  );
+  const categoryCounts = useMemo<Record<CaptionCategory, number>>(() => {
+    const counts: Record<CaptionCategory, number> = {
+      islamic: 0,
+      motivational: 0,
+    };
+    for (const item of CAPTIONS_LIBRARY) {
+      counts[item.category] = (counts[item.category] ?? 0) + 1;
+    }
+    return counts;
+  }, []);
+
+  const isSpecificCategory = categoryFilter !== 'all' && categoryFilter !== 'saved';
 
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-8">
@@ -462,18 +517,19 @@ export function CaptionGeneratorView({
                       type="button"
                       aria-haspopup="menu"
                       aria-expanded={categoryMenuOpen}
-                      onClick={() => setCategoryMenuOpen((open) => !open)}
+                      onClick={() => {
+                        setKeywordMenuOpen(false);
+                        setCategoryMenuOpen((open) => !open);
+                      }}
                       className={`w-full min-h-[42px] px-3 sm:px-4 py-2 text-[13px] sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap flex items-center justify-center gap-1.5 ${
-                        categoryFilter === 'islamic' || categoryFilter === 'motivational'
+                        isSpecificCategory
                           ? 'bg-white dark:bg-[#1E2E2E] text-slate-900 dark:text-slate-100 shadow-xs'
                           : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                       }`}
                     >
                       <span>
-                        {categoryFilter === 'islamic'
-                          ? 'ক্যাটাগরি: ইসলামিক'
-                          : categoryFilter === 'motivational'
-                          ? 'ক্যাটাগরি: মোটিভেশনাল'
+                        {isSpecificCategory
+                          ? `ক্যাটাগরি: ${CATEGORY_LABELS[categoryFilter]}`
                           : 'ক্যাটাগরি'}
                       </span>
                       <ChevronDown
@@ -493,47 +549,33 @@ export function CaptionGeneratorView({
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -4 }}
                           transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                          className="hidden sm:block absolute left-0 top-full mt-2 w-60 max-w-[calc(100vw-2rem)] z-30 rounded-xl bg-white dark:bg-[#192828] border border-slate-200 dark:border-slate-700 shadow-lg dark:shadow-black/40 p-1.5 space-y-1"
+                          className="hidden sm:block absolute left-0 top-full mt-2 w-64 max-w-[calc(100vw-2rem)] z-30 rounded-xl bg-white dark:bg-[#192828] border border-slate-200 dark:border-slate-700 shadow-lg dark:shadow-black/40 p-1.5 space-y-1"
                         >
-                          <button
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={categoryFilter === 'islamic'}
-                            onClick={() => handleCategoryChange('islamic')}
-                            className={`w-full min-h-[40px] px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between gap-3 transition-colors whitespace-nowrap ${
-                              categoryFilter === 'islamic'
-                                ? 'bg-teal-50 dark:bg-teal-900/50 text-teal-800 dark:text-teal-200'
-                                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#213333]'
-                            }`}
-                          >
-                            <span>ইসলামিক</span>
-                            <span className="flex items-center gap-1.5 text-xs tabular-nums shrink-0 text-slate-500 dark:text-slate-400">
-                              <span>{toBanglaNumber(islamicCount)}টি</span>
-                              {categoryFilter === 'islamic' && (
-                                <Check className="w-3.5 h-3.5 text-teal-700 dark:text-teal-300" />
-                              )}
-                            </span>
-                          </button>
-
-                          <button
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={categoryFilter === 'motivational'}
-                            onClick={() => handleCategoryChange('motivational')}
-                            className={`w-full min-h-[40px] px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between gap-3 transition-colors whitespace-nowrap ${
-                              categoryFilter === 'motivational'
-                                ? 'bg-teal-50 dark:bg-teal-900/50 text-teal-800 dark:text-teal-200'
-                                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#213333]'
-                            }`}
-                          >
-                            <span>মোটিভেশনাল</span>
-                            <span className="flex items-center gap-1.5 text-xs tabular-nums shrink-0 text-slate-500 dark:text-slate-400">
-                              <span>{toBanglaNumber(motivationalCount)}টি</span>
-                              {categoryFilter === 'motivational' && (
-                                <Check className="w-3.5 h-3.5 text-teal-700 dark:text-teal-300" />
-                              )}
-                            </span>
-                          </button>
+                          {CATEGORY_ORDER.map((cat) => {
+                            const selected = categoryFilter === cat;
+                            return (
+                              <button
+                                key={cat}
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={selected}
+                                onClick={() => handleCategoryChange(cat)}
+                                className={`w-full min-h-[40px] px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between gap-3 transition-colors whitespace-nowrap ${
+                                  selected
+                                    ? 'bg-teal-50 dark:bg-teal-900/50 text-teal-800 dark:text-teal-200'
+                                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#213333]'
+                                }`}
+                              >
+                                <span>{CATEGORY_LABELS[cat]}</span>
+                                <span className="flex items-center gap-1.5 text-xs tabular-nums shrink-0 text-slate-500 dark:text-slate-400">
+                                  <span>{toBanglaNumber(categoryCounts[cat])}টি</span>
+                                  {selected && (
+                                    <Check className="w-3.5 h-3.5 text-teal-700 dark:text-teal-300" />
+                                  )}
+                                </span>
+                              </button>
+                            );
+                          })}
                         </motion.div>
                       )}
                     </AnimatePresence>
@@ -573,102 +615,182 @@ export function CaptionGeneratorView({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
                     transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                    className="sm:hidden w-full rounded-xl bg-slate-50 dark:bg-[#192828] border border-slate-200 dark:border-slate-700 shadow-sm dark:shadow-black/30 p-1.5 grid grid-cols-1 min-[420px]:grid-cols-2 gap-1.5"
+                    className="sm:hidden w-full rounded-xl bg-slate-50 dark:bg-[#192828] border border-slate-200 dark:border-slate-700 shadow-sm dark:shadow-black/30 p-1.5 grid grid-cols-1 min-[390px]:grid-cols-2 gap-1.5"
                   >
-                    <button
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={categoryFilter === 'islamic'}
-                      onClick={() => handleCategoryChange('islamic')}
-                      className={`w-full min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between gap-2 transition-colors whitespace-nowrap ${
-                        categoryFilter === 'islamic'
-                          ? 'bg-white dark:bg-[#1E2E2E] text-teal-800 dark:text-teal-200 border border-teal-200/80 dark:border-teal-700/60 shadow-2xs'
-                          : 'bg-white/70 dark:bg-[#142020] text-slate-700 dark:text-slate-200 border border-transparent hover:bg-white dark:hover:bg-[#213333]'
-                      }`}
-                    >
-                      <span>ইসলামিক</span>
-                      <span className="flex items-center gap-1 text-xs tabular-nums shrink-0 text-slate-500 dark:text-slate-400">
-                        <span>{toBanglaNumber(islamicCount)}টি</span>
-                        {categoryFilter === 'islamic' && (
-                          <Check className="w-3.5 h-3.5 text-teal-700 dark:text-teal-300" />
-                        )}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={categoryFilter === 'motivational'}
-                      onClick={() => handleCategoryChange('motivational')}
-                      className={`w-full min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between gap-2 transition-colors whitespace-nowrap ${
-                        categoryFilter === 'motivational'
-                          ? 'bg-white dark:bg-[#1E2E2E] text-teal-800 dark:text-teal-200 border border-teal-200/80 dark:border-teal-700/60 shadow-2xs'
-                          : 'bg-white/70 dark:bg-[#142020] text-slate-700 dark:text-slate-200 border border-transparent hover:bg-white dark:hover:bg-[#213333]'
-                      }`}
-                    >
-                      <span>মোটিভেশনাল</span>
-                      <span className="flex items-center gap-1 text-xs tabular-nums shrink-0 text-slate-500 dark:text-slate-400">
-                        <span>{toBanglaNumber(motivationalCount)}টি</span>
-                        {categoryFilter === 'motivational' && (
-                          <Check className="w-3.5 h-3.5 text-teal-700 dark:text-teal-300" />
-                        )}
-                      </span>
-                    </button>
+                    {CATEGORY_ORDER.map((cat) => {
+                      const selected = categoryFilter === cat;
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={selected}
+                          onClick={() => handleCategoryChange(cat)}
+                          className={`w-full min-h-[42px] px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between gap-2 transition-colors whitespace-nowrap ${
+                            selected
+                              ? 'bg-white dark:bg-[#1E2E2E] text-teal-800 dark:text-teal-200 border border-teal-200/80 dark:border-teal-700/60 shadow-2xs'
+                              : 'bg-white/70 dark:bg-[#142020] text-slate-700 dark:text-slate-200 border border-transparent hover:bg-white dark:hover:bg-[#213333]'
+                          }`}
+                        >
+                          <span>{CATEGORY_LABELS[cat]}</span>
+                          <span className="flex items-center gap-1 text-xs tabular-nums shrink-0 text-slate-500 dark:text-slate-400">
+                            <span>{toBanglaNumber(categoryCounts[cat])}টি</span>
+                            {selected && (
+                              <Check className="w-3.5 h-3.5 text-teal-700 dark:text-teal-300" />
+                            )}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </motion.div>
                 )}
               </AnimatePresence>
             </div>
 
-            {/* সাব-টপিক ফিল্টার */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                <span className="font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                  বিষয় নির্বাচন করুন
-                </span>
-                <span className="tabular-nums">
-                  {toBanglaNumber(filteredPool.length)}টি ক্যাপশন পাওয়া গেছে
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {availableSubTopics.map((topic) => {
-                  const active = subTopic === topic.id;
-                  return (
-                    <button
-                      key={topic.id}
-                      type="button"
-                      onClick={() => handleSubTopicChange(topic.id)}
-                      className={`min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
-                        active
-                          ? 'bg-teal-700 text-white border-teal-700'
-                          : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-[#203232]'
-                      }`}
-                    >
-                      {topic.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            {/* সার্চ বক্স ও ফোকাস-চালিত কিওয়ার্ড/বিষয় তালিকা */}
+            <div ref={searchContainerRef} className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                  {subTopic !== 'all' ? (
+                    <span className="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-lg bg-teal-50 dark:bg-teal-900/50 text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-700/60 font-medium">
+                      <SlidersHorizontal className="w-3 h-3 shrink-0" />
+                      <span className="truncate max-w-[180px] sm:max-w-none">
+                        {ALL_SUBTOPIC_LABELS[subTopic]}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleSubTopicChange('all')}
+                        aria-label="বিষয় ফিল্টার সরান"
+                        className="p-0.5 rounded-md hover:bg-teal-200/60 dark:hover:bg-teal-800/60 transition-colors cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </span>
+                  ) : (
+                    <span className="font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                      <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                      খুঁজুন বা বিষয় বাছাই করুন
+                    </span>
+                  )}
 
-            {/* সার্চ বক্স */}
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-              <div className="relative flex-1 min-w-0">
+                  {(subTopic !== 'all' || searchQuery.trim() !== '') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        handleSubTopicChange('all');
+                        setKeywordMenuOpen(false);
+                      }}
+                      className="px-2 py-1 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 hover:underline transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      সবগুলো বিষয়
+                    </button>
+                  )}
+                </div>
+
+                <span className="tabular-nums shrink-0">
+                  {categoryFilter === 'saved'
+                    ? `মোট ${toBanglaNumber(filteredPool.length)}টি সেভ করা ক্যাপশন`
+                    : `${toBanglaNumber(filteredPool.length)}টি ক্যাপশন পাওয়া গেছে`}
+                </span>
+              </div>
+
+              <div className="relative w-full min-w-0">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onFocus={() => {
+                    setCategoryMenuOpen(false);
+                    setKeywordMenuOpen(true);
+                  }}
+                  onClick={() => {
+                    setCategoryMenuOpen(false);
+                    setKeywordMenuOpen(true);
+                  }}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (!keywordMenuOpen) setKeywordMenuOpen(true);
+                  }}
                   placeholder="শব্দ বা বিষয় লিখে খুঁজুন..."
-                  className="w-full h-11 pl-9 pr-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-slate-50 dark:bg-[#0E1717] border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:bg-white dark:focus:bg-[#121D1D] focus:border-teal-700 dark:focus:border-teal-400"
+                  aria-expanded={keywordMenuOpen}
+                  aria-controls="keyword-topics-panel"
+                  className={`w-full h-11 pl-9 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-slate-50 dark:bg-[#0E1717] border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:bg-white dark:focus:bg-[#121D1D] focus:border-teal-700 dark:focus:border-teal-400 ${
+                    searchQuery || subTopic !== 'all' ? 'pr-10' : 'pr-3'
+                  }`}
                 />
+                {(searchQuery || subTopic !== 'all') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      if (subTopic !== 'all') {
+                        handleSubTopicChange('all');
+                      }
+                      setKeywordMenuOpen(false);
+                    }}
+                    aria-label="সার্চ ও ফিল্টার মুছুন"
+                    title="ক্লিয়ার করুন"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
               </div>
 
-              {categoryFilter === 'saved' && (
-                <div className="text-xs font-medium text-slate-600 dark:text-slate-300 px-1 shrink-0 tabular-nums">
-                  মোট {toBanglaNumber(filteredPool.length)}টি সেভ করা ক্যাপশন
-                </div>
-              )}
+              {/* ডিফল্ট অবস্থায় লুকানো, সার্চ বক্সে ক্লিক/ফোকাস করলে ঠিক নিচেই খুলে আসে (ইন-ফ্লো, ডানদিকে কাটে না) */}
+              <AnimatePresence initial={false}>
+                {keywordMenuOpen && (
+                  <motion.div
+                    id="keyword-topics-panel"
+                    role="region"
+                    aria-label="বিষয় ও কিওয়ার্ড তালিকা"
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                    className="w-full rounded-xl bg-slate-50 dark:bg-[#0E1717] border border-slate-200 dark:border-slate-700 p-3 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-medium text-slate-700 dark:text-slate-300">
+                        জনপ্রিয় বিষয় নির্বাচন করুন
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setKeywordMenuOpen(false)}
+                        className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 flex items-center gap-1 cursor-pointer"
+                      >
+                        বন্ধ করুন
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {availableSubTopics.map((topic) => {
+                        const active = subTopic === topic.id;
+                        return (
+                          <button
+                            key={topic.id}
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery('');
+                              handleSubTopicChange(topic.id);
+                              setKeywordMenuOpen(false);
+                            }}
+                            className={`min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                              active
+                                ? 'bg-teal-700 text-white border-teal-700'
+                                : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-100 dark:hover:bg-[#203232]'
+                            }`}
+                          >
+                            {topic.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
 
@@ -769,7 +891,7 @@ export function CaptionGeneratorView({
                       <div className="flex items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400 mb-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium text-slate-700 dark:text-slate-200">
-                            {item.category === 'islamic' ? 'ইসলামিক' : 'মোটিভেশনাল'}
+                            {CATEGORY_LABELS[item.category]}
                           </span>
                           <span aria-hidden="true">·</span>
                           <span>{ALL_SUBTOPIC_LABELS[item.subTopic]}</span>

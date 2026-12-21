@@ -11,7 +11,11 @@ import {
 } from 'lucide-react';
 import { ASPECT_RATIOS, BACKGROUND_THEMES, TYPOGRAPHY_PRESETS } from '../data/themes';
 import { useLoadedImage } from '../hooks/useLoadedImage';
-import { BackgroundTheme, BrandKitState, CardSettings } from '../types/studio';
+import {
+  BackgroundTheme,
+  BrandKitState,
+  CardSettings,
+} from '../types/studio';
 import { toBanglaNumber } from '../utils/banglaDigits';
 import { renderQuoteCard } from '../utils/canvasRenderer';
 import { getCachedVisualSceneEngine, loadVisualSceneEngine } from '../utils/sceneLoader';
