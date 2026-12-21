@@ -94,8 +94,14 @@ export function Header({
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [keywordMenuOpen, setKeywordMenuOpen] = useState(false);
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [popoverMaxHeight, setPopoverMaxHeight] = useState<number>(360);
+  const headerShellRef = useRef<HTMLElement>(null);
   const searchAreaRef = useRef<HTMLDivElement>(null);
+  const keywordPopoverRef = useRef<HTMLDivElement>(null);
   const categoryAreaRef = useRef<HTMLDivElement>(null);
+  const categoryPopoverRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const hasBrandSetup =
@@ -130,10 +136,10 @@ export function Header({
     if (!keywordMenuOpen) return;
 
     const handlePointerDown = (event: PointerEvent) => {
-      if (
-        searchAreaRef.current &&
-        !searchAreaRef.current.contains(event.target as Node)
-      ) {
+      const target = event.target as Node;
+      const inTrigger = searchAreaRef.current?.contains(target);
+      const inPopover = keywordPopoverRef.current?.contains(target);
+      if (!inTrigger && !inPopover) {
         setKeywordMenuOpen(false);
       }
     };
@@ -157,10 +163,10 @@ export function Header({
     if (!categoryMenuOpen) return;
 
     const handlePointerDown = (event: PointerEvent) => {
-      if (
-        categoryAreaRef.current &&
-        !categoryAreaRef.current.contains(event.target as Node)
-      ) {
+      const target = event.target as Node;
+      const inTrigger = categoryAreaRef.current?.contains(target);
+      const inPopover = categoryPopoverRef.current?.contains(target);
+      if (!inTrigger && !inPopover) {
         setCategoryMenuOpen(false);
       }
     };
@@ -178,6 +184,33 @@ export function Header({
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [categoryMenuOpen]);
+
+  // মোবাইল ভার্চুয়াল কি-বোর্ড ও পপওভারের সর্বোচ্চ উচ্চতা নিরাপদভাবে ট্র্যাক করা (কোনো লুপ নেই)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const vv = window.visualViewport;
+    if (!vv) return;
+
+    const updateViewportBounds = () => {
+      const kbHeight = Math.max(0, window.innerHeight - vv.height);
+      const isKbOpen = kbHeight > 120;
+      setKeyboardOpen((prev) => (prev === isKbOpen ? prev : isKbOpen));
+
+      const headerBottom = headerShellRef.current?.getBoundingClientRect().bottom ?? 160;
+      const available = Math.max(160, Math.min(380, Math.floor(vv.height - headerBottom - 20)));
+      setPopoverMaxHeight((prev) => (Math.abs(prev - available) < 4 ? prev : available));
+    };
+
+    updateViewportBounds();
+    vv.addEventListener('resize', updateViewportBounds);
+    window.addEventListener('resize', updateViewportBounds);
+    return () => {
+      vv.removeEventListener('resize', updateViewportBounds);
+      window.removeEventListener('resize', updateViewportBounds);
+    };
+  }, []);
+
+  const hideBottomNavForKeyboard = isSearchFocused || keyboardOpen;
 
   const handleSelectAndClose = (action: () => void) => {
     setQuickMenuOpen(false);
@@ -216,9 +249,13 @@ export function Header({
 
   return (
     <>
-      {/* ইউনিফায়েড স্টিকি মিউটেড টিল/স্লেট-গ্রিন (#4E7272) টপ হেডার */}
-      <header className="sticky top-0 z-40 bg-header border-b border-header-border surface-header-shadow transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-3 min-[390px]:px-4 lg:px-6">
+      {/* স্টিকি র‍্যাপার: ফ্ল্যাট/সোজা নিচের টিল হেডার (rounded-none) ও নিচের নন-ক্লিপিং পপওভার লেয়ার */}
+      <div className="sticky top-0 z-40 pointer-events-none">
+        <header
+          ref={headerShellRef}
+          className="relative pointer-events-auto w-full xl:max-w-7xl xl:mx-auto bg-header xl:border-x xl:border-white/12 dark:xl:border-header-border/75 rounded-none overflow-x-clip transition-colors duration-200"
+        >
+          <div className="max-w-7xl mx-auto px-3 min-[390px]:px-4 lg:px-6">
           {/* সারি ১: ব্র্যান্ড লোগো (বামে) | ডেস্কটপ ন্যাভ (মাঝে) | থিম ও অ্যাকশন বাটন (ডানে) */}
           <div className="h-12 md:h-14 flex items-center justify-between gap-2 md:gap-4 lg:gap-8">
             <button
@@ -329,17 +366,21 @@ export function Header({
                   type="text"
                   value={searchQuery}
                   onFocus={() => {
-                    setCategoryMenuOpen(false);
-                    setKeywordMenuOpen(true);
+                    setIsSearchFocused(true);
+                    setCategoryMenuOpen((open) => (open ? false : open));
+                    setKeywordMenuOpen((open) => (open ? open : true));
+                  }}
+                  onBlur={() => {
+                    setIsSearchFocused(false);
                   }}
                   onClick={() => {
-                    setCategoryMenuOpen(false);
-                    setKeywordMenuOpen(true);
+                    setCategoryMenuOpen((open) => (open ? false : open));
+                    setKeywordMenuOpen((open) => (open ? open : true));
                   }}
                   onChange={(e) => {
                     onChangeSearchQuery(e.target.value);
-                    setCategoryMenuOpen(false);
-                    if (!keywordMenuOpen) setKeywordMenuOpen(true);
+                    setCategoryMenuOpen((open) => (open ? false : open));
+                    setKeywordMenuOpen((open) => (open ? open : true));
                     if (activeTab !== 'captions') {
                       onSelectTab('captions');
                     }
@@ -405,143 +446,13 @@ export function Header({
                   )}
                 </button>
               </div>
-
-              {/* সার্চ বক্সে ক্লিক বা ফিল্টার আইকনে চাপলে আসা কিওয়ার্ড সাজেশন পপওভার */}
-              <AnimatePresence initial={false}>
-                {keywordMenuOpen && (
-                  <motion.div
-                    id="keyword-topics-panel"
-                    role="region"
-                    aria-label="বিষয় ও কিওয়ার্ড তালিকা"
-                    initial={{ opacity: 0, y: -6, scale: 0.99 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -6, scale: 0.99 }}
-                    transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
-                    className="absolute left-0 right-0 top-full mt-2 z-50 rounded-2xl bg-card border border-line shadow-[0_14px_38px_rgba(26,40,40,0.22)] dark:shadow-[0_16px_42px_rgba(0,0,0,0.58)] p-3.5 space-y-3 max-h-[min(58vh,390px)] overflow-y-auto overscroll-contain"
-                  >
-                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-line">
-                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
-                        <span className="text-xs font-semibold text-ink">
-                          জনপ্রিয় বিষয় ও কিওয়ার্ড
-                        </span>
-                        <span className="text-[11px] text-ink-muted tabular-nums">
-                          {categoryFilter === 'saved'
-                            ? `${toBanglaNumber(matchedCount)}টি সেভ করা`
-                            : `${toBanglaNumber(matchedCount)}টি পাওয়া গেছে`}
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setKeywordMenuOpen(false)}
-                        className="shrink-0 min-h-[30px] px-2 rounded-lg text-[11px] font-medium text-ink-muted hover:text-ink hover:bg-inset flex items-center gap-1 transition-colors cursor-pointer"
-                      >
-                        বন্ধ করুন
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
-                    {/* ক্যাটাগরি কুইক ফিল্টার (শুধু সবগুলো, ইসলামিক, মোটিভেশনাল ও সেভ করা) */}
-                    <div className="space-y-1.5">
-                      <div className="text-[11px] font-medium text-ink-muted">ক্যাটাগরি</div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {CATEGORY_QUICK_ITEMS.map((item) => {
-                          const active = categoryFilter === item.id;
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => handlePickCategory(item.id)}
-                              className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-medium border transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                                active
-                                  ? 'bg-brand text-white border-brand'
-                                  : 'bg-card-alt text-ink-secondary border-line hover:bg-brand-soft hover:border-brand-border hover:text-brand-text'
-                              }`}
-                            >
-                              {item.id === 'saved' && (
-                                <Star
-                                  className={`w-3 h-3 shrink-0 ${
-                                    active
-                                      ? 'text-amber-200 fill-amber-200'
-                                      : 'text-amber-500 fill-amber-400'
-                                  }`}
-                                />
-                              )}
-                              <span>{item.label}</span>
-                              <span
-                                className={`tabular-nums text-[11px] ${
-                                  active ? 'text-white/85' : 'text-ink-muted'
-                                }`}
-                              >
-                                ({toBanglaNumber(getCategoryCountLabel(item.id))})
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* বিষয় / কিওয়ার্ড চিপ তালিকা */}
-                    <div className="space-y-1.5 pt-2 border-t border-line">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-medium text-ink-muted">
-                          বিষয় নির্বাচন করুন
-                        </span>
-                        {hasActiveSearchOrTopic && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onResetSearchFilters();
-                              setKeywordMenuOpen(false);
-                            }}
-                            className="text-[11px] font-medium text-brand-text hover:underline cursor-pointer"
-                          >
-                            সবগুলো বিষয়
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handlePickTopic('all')}
-                          className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
-                            subTopic === 'all'
-                              ? 'bg-brand text-white border-brand'
-                              : 'bg-card-alt text-ink-secondary border-line hover:bg-brand-soft hover:border-brand-border'
-                          }`}
-                        >
-                          সবগুলো বিষয়
-                        </button>
-                        {availableSubTopics.map((topic) => {
-                          const active = subTopic === topic.id;
-                          return (
-                            <button
-                              key={topic.id}
-                              type="button"
-                              onClick={() => handlePickTopic(topic.id)}
-                              className={`min-h-[34px] max-w-full px-3 py-1 rounded-full text-xs font-medium border transition-colors text-left leading-snug break-words cursor-pointer ${
-                                active
-                                  ? 'bg-brand text-white border-brand'
-                                  : 'bg-card-alt text-ink-secondary border-line hover:bg-brand-soft hover:border-brand-border hover:text-brand-text'
-                              }`}
-                            >
-                              {topic.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </div>
           </div>
 
           {/* সারি ৩: বামে পিন্ড "সবগুলো" + "ক্যাটাগরি" ড্রপডাউন (ইসলামিক/মোটিভেশনাল) এবং ডানে হরাইজন্টাল স্ক্রলেবল চিপ রেইল */}
-          <div ref={categoryAreaRef} className="relative pb-2.5">
+          <div ref={categoryAreaRef} className="relative pb-3.5 md:pb-3">
             <div className="flex items-center gap-1.5 min-w-0">
-              {/* পিন্ড অংশ — ড্রপডাউন কখনো overflow-x-auto এর ভেতরে কাটা পড়বে না */}
+              {/* পিন্ড অংশ */}
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
@@ -653,51 +564,190 @@ export function Header({
                 />
               </div>
             </div>
+          </div>
+          </div>
+        </header>
 
-            {/* "ক্যাটাগরি" ড্রপডাউন মেনু — কেবল ইসলামিক ও মোটিভেশনাল, কোনো ক্লিপিং নেই */}
-            <AnimatePresence>
-              {categoryMenuOpen && (
+        {/* নন-ক্লিপিং পপওভার লেয়ার — হেডারের রাউন্ড কোণার ঠিক নিচে পরিষ্কারভাবে ভাসে */}
+        <div className="relative max-w-7xl mx-auto px-3 min-[390px]:px-4 lg:px-6 pointer-events-none">
+          {/* সার্চ বক্সে ক্লিক বা ফিল্টার আইকনে চাপলে আসা কিওয়ার্ড সাজেশন পপওভার */}
+          <AnimatePresence initial={false}>
+            {keywordMenuOpen && (
+              <div className="absolute left-3 right-3 min-[390px]:left-4 min-[390px]:right-4 lg:left-6 lg:right-6 top-2 z-50 pointer-events-none">
                 <motion.div
-                  id="header-category-menu"
-                  role="menu"
-                  aria-label="ক্যাপশন ক্যাটাগরি নির্বাচন"
-                  initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                  ref={keywordPopoverRef}
+                  id="keyword-topics-panel"
+                  role="region"
+                  aria-label="বিষয় ও কিওয়ার্ড তালিকা"
+                  initial={{ opacity: 0, y: -6, scale: 0.99 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                  transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                  className="absolute left-0 top-full mt-1.5 w-64 max-w-[calc(100vw-1.5rem)] z-50 rounded-2xl bg-card border border-line shadow-[0_14px_34px_rgba(26,40,40,0.22)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.58)] p-1.5 space-y-1"
+                  exit={{ opacity: 0, y: -6, scale: 0.99 }}
+                  transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
+                  style={{ maxHeight: `${popoverMaxHeight}px` }}
+                  className="pointer-events-auto w-full md:max-w-3xl md:mx-auto rounded-2xl bg-card border border-line shadow-[0_14px_38px_rgba(26,40,40,0.22)] dark:shadow-[0_16px_42px_rgba(0,0,0,0.58)] p-3.5 space-y-3 overflow-y-auto overscroll-contain"
                 >
-                  {CATEGORY_ORDER.map((cat) => {
-                    const selected = categoryFilter === cat;
-                    return (
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-line">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
+                      <span className="text-xs font-semibold text-ink">
+                        জনপ্রিয় বিষয় ও কিওয়ার্ড
+                      </span>
+                      <span className="text-[11px] text-ink-muted tabular-nums">
+                        {categoryFilter === 'saved'
+                          ? `${toBanglaNumber(matchedCount)}টি সেভ করা`
+                          : `${toBanglaNumber(matchedCount)}টি পাওয়া গেছে`}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setKeywordMenuOpen(false)}
+                      className="shrink-0 min-h-[30px] px-2 rounded-lg text-[11px] font-medium text-ink-muted hover:text-ink hover:bg-inset flex items-center gap-1 transition-colors cursor-pointer"
+                    >
+                      বন্ধ করুন
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  {/* ক্যাটাগরি কুইক ফিল্টার (শুধু সবগুলো, ইসলামিক, মোটিভেশনাল ও সেভ করা) */}
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-medium text-ink-muted">ক্যাটাগরি</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {CATEGORY_QUICK_ITEMS.map((item) => {
+                        const active = categoryFilter === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => handlePickCategory(item.id)}
+                            className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-medium border transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                              active
+                                ? 'bg-brand text-white border-brand'
+                                : 'bg-card-alt text-ink-secondary border-line hover:bg-brand-soft hover:border-brand-border hover:text-brand-text'
+                            }`}
+                          >
+                            {item.id === 'saved' && (
+                              <Star
+                                className={`w-3 h-3 shrink-0 ${
+                                  active
+                                    ? 'text-amber-200 fill-amber-200'
+                                    : 'text-amber-500 fill-amber-400'
+                                }`}
+                              />
+                            )}
+                            <span>{item.label}</span>
+                            <span
+                              className={`tabular-nums text-[11px] ${
+                                active ? 'text-white/85' : 'text-ink-muted'
+                              }`}
+                            >
+                              ({toBanglaNumber(getCategoryCountLabel(item.id))})
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* বিষয় / কিওয়ার্ড চিপ তালিকা */}
+                  <div className="space-y-1.5 pt-2 border-t border-line">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-ink-muted">
+                        বিষয় নির্বাচন করুন
+                      </span>
+                      {hasActiveSearchOrTopic && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onResetSearchFilters();
+                            setKeywordMenuOpen(false);
+                          }}
+                          className="text-[11px] font-medium text-brand-text hover:underline cursor-pointer"
+                        >
+                          সবগুলো বিষয়
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
                       <button
-                        key={cat}
                         type="button"
-                        role="menuitemradio"
-                        aria-checked={selected}
-                        onClick={() => handlePickCategory(cat)}
-                        className={`w-full min-h-[42px] px-3 py-2 rounded-xl text-sm font-medium flex items-center justify-between gap-3 transition-colors whitespace-nowrap cursor-pointer ${
-                          selected
-                            ? 'bg-brand-soft text-brand-text border border-brand-border'
-                            : 'text-ink-secondary border border-transparent hover:bg-card-alt hover:text-ink'
+                        onClick={() => handlePickTopic('all')}
+                        className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                          subTopic === 'all'
+                            ? 'bg-brand text-white border-brand'
+                            : 'bg-card-alt text-ink-secondary border-line hover:bg-brand-soft hover:border-brand-border'
                         }`}
                       >
-                        <span>{CATEGORY_LABELS[cat]}</span>
-                        <span className="flex items-center gap-1.5 text-xs tabular-nums shrink-0 text-ink-muted">
-                          <span>{toBanglaNumber(categoryCounts[cat])}টি</span>
-                          {selected && (
-                            <Check className="w-3.5 h-3.5 text-brand-text" />
-                          )}
-                        </span>
+                        সবগুলো বিষয়
                       </button>
-                    );
-                  })}
+                      {availableSubTopics.map((topic) => {
+                        const active = subTopic === topic.id;
+                        return (
+                          <button
+                            key={topic.id}
+                            type="button"
+                            onClick={() => handlePickTopic(topic.id)}
+                            className={`min-h-[34px] max-w-full px-3 py-1 rounded-full text-xs font-medium border transition-colors text-left leading-snug break-words cursor-pointer ${
+                              active
+                                ? 'bg-brand text-white border-brand'
+                                : 'bg-card-alt text-ink-secondary border-line hover:bg-brand-soft hover:border-brand-border hover:text-brand-text'
+                            }`}
+                          >
+                            {topic.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+              </div>
+            )}
+          </AnimatePresence>
+
+          {/* "ক্যাটাগরি" ড্রপডাউন মেনু — কেবল ইসলামিক ও মোটিভেশনাল, হেডারের রাউন্ড কোণার নিচে ওভারল্যাপ ছাড়াই ভাসে */}
+          <AnimatePresence>
+            {categoryMenuOpen && (
+              <motion.div
+                ref={categoryPopoverRef}
+                id="header-category-menu"
+                role="menu"
+                aria-label="ক্যাপশন ক্যাটাগরি নির্বাচন"
+                initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                className="pointer-events-auto absolute left-3 min-[390px]:left-4 lg:left-6 top-2 w-64 max-w-[calc(100vw-1.5rem)] z-50 rounded-2xl bg-card border border-line shadow-[0_14px_34px_rgba(26,40,40,0.22)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.58)] p-1.5 space-y-1"
+              >
+                {CATEGORY_ORDER.map((cat) => {
+                  const selected = categoryFilter === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={selected}
+                      onClick={() => handlePickCategory(cat)}
+                      className={`w-full min-h-[42px] px-3 py-2 rounded-xl text-sm font-medium flex items-center justify-between gap-3 transition-colors whitespace-nowrap cursor-pointer ${
+                        selected
+                          ? 'bg-brand-soft text-brand-text border border-brand-border'
+                          : 'text-ink-secondary border border-transparent hover:bg-card-alt hover:text-ink'
+                      }`}
+                    >
+                      <span>{CATEGORY_LABELS[cat]}</span>
+                      <span className="flex items-center gap-1.5 text-xs tabular-nums shrink-0 text-ink-muted">
+                        <span>{toBanglaNumber(categoryCounts[cat])}টি</span>
+                        {selected && (
+                          <Check className="w-3.5 h-3.5 text-brand-text" />
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
-      </header>
+      </div>
 
       {/* ডেস্কটপ কুইক অ্যাকশন (+) বাটন */}
       <div className="hidden md:block fixed bottom-6 right-6 z-30">
@@ -723,10 +773,15 @@ export function Header({
         </motion.button>
       </div>
 
-      {/* মোবাইল বটম নেভিগেশন বার — মাঝের প্রমিনেন্ট (+) অ্যাকশন বাটনসহ */}
+      {/* মোবাইল বটম নেভিগেশন বার — কি-বোর্ড খুললে স্বয়ংক্রিয়ভাবে নিচে সরে যায় যাতে ওভারল্যাপ না হয় */}
       <nav
         aria-label="মোবাইল নেভিগেশন"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-bottom-nav/96 backdrop-blur-md border-t border-line pb-safe surface-bottom-nav-shadow transition-colors duration-200"
+        aria-hidden={hideBottomNavForKeyboard}
+        className={`md:hidden fixed bottom-0 left-0 right-0 z-40 bg-bottom-nav/96 backdrop-blur-md border-t border-line pb-safe surface-bottom-nav-shadow transition-all duration-200 ${
+          hideBottomNavForKeyboard
+            ? 'translate-y-full opacity-0 pointer-events-none'
+            : 'translate-y-0 opacity-100'
+        }`}
       >
         <div className="grid grid-cols-[1fr_1fr_68px_1fr_1fr] items-center h-16 px-1">
           <motion.button

@@ -1,7 +1,8 @@
-import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'motion/react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  ChevronDown,
   Clapperboard,
   Copy,
   Image as ImageIcon,
@@ -20,6 +21,7 @@ import {
 } from '../types/studio';
 import { toBanglaNumber } from '../utils/banglaDigits';
 import { DayOccasion } from '../utils/calendarDates';
+import { CaptionCard } from './CaptionCard';
 import { ScrollReveal } from './ScrollReveal';
 
 interface CaptionGeneratorViewProps {
@@ -53,6 +55,8 @@ interface CaptionGeneratorViewProps {
   onResetSearchFilters: () => void;
 }
 
+const PAGE_SIZE = 20;
+
 const CATEGORY_LABELS: Record<CaptionCategory, string> = {
   islamic: 'ইসলামিক',
   motivational: 'মোটিভেশনাল',
@@ -60,7 +64,8 @@ const CATEGORY_LABELS: Record<CaptionCategory, string> = {
 
 function shufflePick(pool: CaptionItem[], count: number, excludeIds: string[]): CaptionItem[] {
   if (pool.length === 0) return [];
-  const fresh = pool.filter((item) => !excludeIds.includes(item.id));
+  const excludeSet = new Set(excludeIds);
+  const fresh = pool.filter((item) => !excludeSet.has(item.id));
   const source = fresh.length >= count ? [...fresh] : [...pool];
 
   for (let i = source.length - 1; i > 0; i--) {
@@ -155,18 +160,22 @@ export function CaptionGeneratorView({
   onResetSearchFilters,
 }: CaptionGeneratorViewProps) {
   const [batchSize, setBatchSize] = useState<number>(5);
+  const [displayLimit, setDisplayLimit] = useState<number>(PAGE_SIZE);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copiedEditor, setCopiedEditor] = useState<boolean>(false);
-  const [listCycle, setListCycle] = useState<number>(0);
   const [highlightedIds, setHighlightedIds] = useState<string[]>([]);
   const captionListTopRef = useRef<HTMLDivElement>(null);
   const highlightTimerRef = useRef<number | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
   const prevTickRef = useRef<number>(filterSelectionTick);
 
   useEffect(() => {
     return () => {
       if (highlightTimerRef.current !== null) {
         window.clearTimeout(highlightTimerRef.current);
+      }
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
       }
     };
   }, []);
@@ -175,11 +184,15 @@ export function CaptionGeneratorView({
     pickBalancedMixed(CAPTIONS_LIBRARY, 5, [])
   );
 
+  // সার্চ বা ফিল্টার বদলালে পেজিনেশন লিমিট শুরুতে (২০টি) রিসেট করুন
+  useEffect(() => {
+    setDisplayLimit(PAGE_SIZE);
+  }, [categoryFilter, subTopic, searchQuery, filterSelectionTick]);
+
   // হেডারের চিপ বা পপওভার থেকে ক্যাটাগরি/বিষয় পরিবর্তন হলে নতুন ব্যাচ বাছাই করুন
   useEffect(() => {
     if (filterSelectionTick === prevTickRef.current) return;
     prevTickRef.current = filterSelectionTick;
-    setListCycle((c) => c + 1);
 
     if (categoryFilter === 'saved') return;
 
@@ -196,49 +209,58 @@ export function CaptionGeneratorView({
     );
   }, [filterSelectionTick, categoryFilter, subTopic, batchSize]);
 
-  const handleGenerate = (count: number) => {
-    if (categoryFilter === 'saved') return;
-    onClearOccasionFilter();
-    const pool = searchQuery.trim()
-      ? CAPTIONS_LIBRARY.filter((item) => {
-          if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
-          if (subTopic !== 'all' && item.subTopic !== subTopic) return false;
-          return true;
-        })
-      : filteredPool;
+  const handleGenerate = useCallback(
+    (count: number) => {
+      if (categoryFilter === 'saved') return;
+      onClearOccasionFilter();
+      const pool = searchQuery.trim()
+        ? CAPTIONS_LIBRARY.filter((item) => {
+            if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
+            if (subTopic !== 'all' && item.subTopic !== subTopic) return false;
+            return true;
+          })
+        : filteredPool;
 
-    if (searchQuery.trim()) {
-      onChangeSearchQuery('');
-    }
+      if (searchQuery.trim()) {
+        onChangeSearchQuery('');
+      }
 
-    const exclude = generatedList.map((item) => item.id);
-    const picked =
-      categoryFilter === 'all' && subTopic === 'all'
-        ? pickBalancedMixed(pool, count, exclude)
-        : shufflePick(pool, count, exclude);
-    setGeneratedList(picked);
-    setListCycle((c) => c + 1);
+      const exclude = generatedList.map((item) => item.id);
+      const picked =
+        categoryFilter === 'all' && subTopic === 'all'
+          ? pickBalancedMixed(pool, count, exclude)
+          : shufflePick(pool, count, exclude);
+      setGeneratedList(picked);
 
-    const newIds = picked.map((item) => item.id);
-    setHighlightedIds(newIds);
-    if (highlightTimerRef.current !== null) {
-      window.clearTimeout(highlightTimerRef.current);
-    }
-    highlightTimerRef.current = window.setTimeout(() => {
-      setHighlightedIds([]);
-    }, 1500);
+      const newIds = picked.map((item) => item.id);
+      setHighlightedIds(newIds);
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+      }
+      highlightTimerRef.current = window.setTimeout(() => {
+        setHighlightedIds([]);
+      }, 1500);
 
-    requestAnimationFrame(() => {
-      captionListTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  };
+      requestAnimationFrame(() => {
+        captionListTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    },
+    [
+      categoryFilter,
+      onClearOccasionFilter,
+      searchQuery,
+      subTopic,
+      filteredPool,
+      onChangeSearchQuery,
+      generatedList,
+    ]
+  );
 
   useEffect(() => {
     if (!occasionFilter || occasionTrigger === 0) return;
 
     const picked = pickOccasionCaptions(occasionFilter, Math.max(batchSize, 8));
     setGeneratedList(picked);
-    setListCycle((c) => c + 1);
 
     const newIds = picked.map((item) => item.id);
     setHighlightedIds(newIds);
@@ -256,27 +278,35 @@ export function CaptionGeneratorView({
     return () => window.clearTimeout(scrollTimer);
   }, [occasionFilter, occasionTrigger, batchSize]);
 
-  const visibleCaptions =
-    categoryFilter === 'saved' || searchQuery.trim() ? filteredPool : generatedList;
+  const isListView = categoryFilter === 'saved' || searchQuery.trim().length > 0;
+  const fullVisibleList = isListView ? filteredPool : generatedList;
+  const visibleCaptions = useMemo(
+    () => (isListView ? fullVisibleList.slice(0, displayLimit) : fullVisibleList),
+    [isListView, fullVisibleList, displayLimit]
+  );
+  const remainingCount = isListView
+    ? Math.max(0, fullVisibleList.length - visibleCaptions.length)
+    : 0;
+
+  const highlightedIdSet = useMemo(() => new Set(highlightedIds), [highlightedIds]);
+  const trimmedActiveCaption = useMemo(() => activeCaption.trim(), [activeCaption]);
 
   const matchingLibraryItem = useMemo(() => {
-    const clean = activeCaption.trim();
-    if (!clean) return null;
-    return CAPTIONS_LIBRARY.find((c) => c.text.trim() === clean) ?? null;
-  }, [activeCaption]);
+    if (!trimmedActiveCaption) return null;
+    return CAPTIONS_LIBRARY.find((c) => c.text.trim() === trimmedActiveCaption) ?? null;
+  }, [trimmedActiveCaption]);
 
   const matchingCustomItem = useMemo(() => {
-    const clean = activeCaption.trim();
-    if (!clean) return null;
-    return customSaved.find((c) => c.text.trim() === clean) ?? null;
-  }, [activeCaption, customSaved]);
+    if (!trimmedActiveCaption) return null;
+    return customSaved.find((c) => c.text.trim() === trimmedActiveCaption) ?? null;
+  }, [trimmedActiveCaption, customSaved]);
 
   const isEditorFavorited = Boolean(
     (matchingLibraryItem && isFavorite(matchingLibraryItem.id)) || matchingCustomItem
   );
 
   const handleToggleEditorFavorite = () => {
-    if (!activeCaption.trim()) return;
+    if (!trimmedActiveCaption) return;
     if (matchingLibraryItem) {
       toggleFavoriteId(matchingLibraryItem.id);
       return;
@@ -290,7 +320,7 @@ export function CaptionGeneratorView({
     saveCustomCaption(activeCaption, activeAttribution, targetCat);
   };
 
-  const handleCopyText = async (text: string, id: string) => {
+  const handleCopyText = useCallback(async (text: string, id: string) => {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -304,10 +334,21 @@ export function CaptionGeneratorView({
       document.body.removeChild(area);
     }
     setCopiedId(id);
-    setTimeout(() => {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
       setCopiedId((curr) => (curr === id ? null : curr));
     }, 2000);
-  };
+  }, []);
+
+  const handleEditCaption = useCallback(
+    (text: string, attribution: string) => {
+      onChangeCaption(text);
+      onChangeAttribution(attribution);
+    },
+    [onChangeCaption, onChangeAttribution]
+  );
 
   const handleCopyEditor = async () => {
     const combined = activeAttribution.trim()
@@ -329,7 +370,7 @@ export function CaptionGeneratorView({
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-6 py-5 md:py-7">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-start">
-        {/* বাম কলাম: শিরোনাম, সক্রিয় ফিল্টার সারাংশ ও জেনারেট করা ক্যাপশন */}
+        {/* বাম কলাম: শিরোনাম, সক্রিয় ফিল্টার সারাংশ ও জেনারেট/সার্চ করা ক্যাপশন */}
         <div className="lg:col-span-7 space-y-5">
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -351,7 +392,7 @@ export function CaptionGeneratorView({
               বাংলা ক্যাপশন থেকে বাছাই করুন, কপি করুন বা নিজের মতো সম্পাদনা করুন।
             </p>
 
-            {/* সক্রিয় ফিল্টার সারাংশ (কেবল ফিল্টার বা সার্চ চালু থাকলে দেখাবে) */}
+            {/* সক্রিয় ফিল্টার সারাংশ */}
             {hasAnyFilter && (
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                 {categoryFilter !== 'all' && (
@@ -442,185 +483,88 @@ export function CaptionGeneratorView({
             </div>
           )}
 
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={`${categoryFilter}-${subTopic}-${listCycle}-${searchQuery.trim() ? 'q' : 'n'}`}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className="space-y-3"
-            >
-              {visibleCaptions.length === 0 ? (
-                categoryFilter === 'saved' && savedPoolCount === 0 ? (
-                  <div className="bg-card border border-line rounded-2xl p-8 text-center space-y-3 surface-card-shadow">
-                    <div className="w-10 h-10 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 flex items-center justify-center mx-auto">
-                      <Star className="w-5 h-5 text-amber-500" />
-                    </div>
-                    <p className="text-sm font-medium text-ink">
-                      এখনো কোনো ক্যাপশন সেভ করা হয়নি
-                    </p>
-                    <p className="text-xs text-ink-muted max-w-sm mx-auto">
-                      যেকোনো ইসলামিক বা মোটিভেশনাল ক্যাপশনের তারকা চিহ্নে চাপ দিন অথবা এডিটর থেকে নিজের ক্যাপশন সেভ করুন।
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => onChangeCategory('all')}
-                      className="px-4 py-2 min-h-[40px] text-xs font-medium text-brand-text bg-brand-soft border border-brand-border rounded-lg hover:bg-teal-100 dark:hover:bg-teal-900/60 transition-colors cursor-pointer"
-                    >
-                      ক্যাপশন দেখুন
-                    </button>
+          {/* দ্রুত ও হালকা ক্যাপশন তালিকা (পেজিনেটেড + React.memo কার্ড) */}
+          <div className="space-y-3">
+            {visibleCaptions.length === 0 ? (
+              categoryFilter === 'saved' && savedPoolCount === 0 ? (
+                <div className="bg-card border border-line rounded-2xl p-8 text-center space-y-3 surface-card-shadow">
+                  <div className="w-10 h-10 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 flex items-center justify-center mx-auto">
+                    <Star className="w-5 h-5 text-amber-500" />
                   </div>
-                ) : (
-                  <div className="bg-card border border-line rounded-2xl p-8 text-center space-y-3 surface-card-shadow">
-                    <p className="text-sm font-medium text-ink">
-                      আপনার খোঁজার সাথে মিলে এমন কোনো ক্যাপশন পাওয়া যায়নি।
-                    </p>
-                    <p className="text-xs text-ink-muted">
-                      সার্চ বক্স খালি করে অথবা সবগুলো বিষয় নির্বাচন করে আবার চেষ্টা করুন।
-                    </p>
-                    <button
-                      type="button"
-                      onClick={onResetSearchFilters}
-                      className="px-4 py-2 min-h-[40px] text-xs font-medium text-brand-text bg-brand-soft border border-brand-border rounded-lg hover:bg-teal-100 dark:hover:bg-teal-900/60 transition-colors cursor-pointer"
-                    >
-                      ফিল্টার রিসেট করুন
-                    </button>
-                  </div>
-                )
+                  <p className="text-sm font-medium text-ink">
+                    এখনো কোনো ক্যাপশন সেভ করা হয়নি
+                  </p>
+                  <p className="text-xs text-ink-muted max-w-sm mx-auto">
+                    যেকোনো ইসলামিক বা মোটিভেশনাল ক্যাপশনের তারকা চিহ্নে চাপ দিন অথবা এডিটর থেকে নিজের ক্যাপশন সেভ করুন।
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onChangeCategory('all')}
+                    className="px-4 py-2 min-h-[40px] text-xs font-medium text-brand-text bg-brand-soft border border-brand-border rounded-lg hover:bg-teal-100 dark:hover:bg-teal-900/60 transition-colors cursor-pointer"
+                  >
+                    ক্যাপশন দেখুন
+                  </button>
+                </div>
               ) : (
-                visibleCaptions.map((item, idx) => {
-                  const isCopied = copiedId === item.id;
-                  const isSelected = activeCaption.trim() === item.text.trim();
-                  const isNewlyGenerated = highlightedIds.includes(item.id);
-                  const starred = isFavorite(item.id);
+                <div className="bg-card border border-line rounded-2xl p-8 text-center space-y-3 surface-card-shadow">
+                  <p className="text-sm font-medium text-ink">
+                    আপনার খোঁজার সাথে মিলে এমন কোনো ক্যাপশন পাওয়া যায়নি।
+                  </p>
+                  <p className="text-xs text-ink-muted">
+                    সার্চ বক্স খালি করে অথবা সবগুলো বিষয় নির্বাচন করে আবার চেষ্টা করুন।
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onResetSearchFilters}
+                    className="px-4 py-2 min-h-[40px] text-xs font-medium text-brand-text bg-brand-soft border border-brand-border rounded-lg hover:bg-teal-100 dark:hover:bg-teal-900/60 transition-colors cursor-pointer"
+                  >
+                    ফিল্টার রিসেট করুন
+                  </button>
+                </div>
+              )
+            ) : (
+              <>
+                {visibleCaptions.map((item) => (
+                  <CaptionCard
+                    key={item.id}
+                    item={item}
+                    isCopied={copiedId === item.id}
+                    isSelected={trimmedActiveCaption === item.text.trim()}
+                    isNewlyGenerated={highlightedIdSet.has(item.id)}
+                    starred={isFavorite(item.id)}
+                    onCopy={handleCopyText}
+                    onToggleFavorite={toggleFavoriteId}
+                    onEdit={handleEditCaption}
+                    onSendToCard={onSendToCard}
+                    onSendToReel={onSendToReel}
+                  />
+                ))}
 
-                  return (
-                    <ScrollReveal
-                      key={item.id}
-                      delayMs={idx < 3 ? idx * 45 : (idx % 3) * 55}
-                    >
-                      <article
-                        className={`border rounded-2xl p-4 sm:p-5 surface-card-shadow transition-colors duration-300 ${
-                          isNewlyGenerated
-                            ? 'bg-brand-soft border-brand ring-2 ring-brand/20'
-                            : isSelected
-                            ? 'bg-card border-brand ring-1 ring-brand/20'
-                            : 'bg-card border-line'
-                        }`}
+                {/* সার্চ/সেভ তালিকায় প্রাথমিক লিমিট শেষে "আরও দেখুন" পেজিনেশন */}
+                {isListView && fullVisibleList.length > PAGE_SIZE && (
+                  <div className="pt-2 flex flex-col items-center gap-2">
+                    <span className="text-xs text-ink-muted tabular-nums">
+                      দেখানো হচ্ছে {toBanglaNumber(visibleCaptions.length)} /{' '}
+                      {toBanglaNumber(fullVisibleList.length)}টি ক্যাপশন
+                    </span>
+                    {remainingCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setDisplayLimit((prev) => prev + PAGE_SIZE)}
+                        className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 text-sm font-semibold text-brand-text bg-card border border-brand-border rounded-xl hover:bg-brand-soft transition-colors active:scale-[0.98] flex items-center justify-center gap-2 surface-card-shadow cursor-pointer"
                       >
-                        {/* মেটাডেটা লাইন ও প্রিয় বাটন */}
-                        <div className="flex items-start sm:items-center justify-between gap-2 text-xs text-ink-muted mb-2">
-                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
-                            <span className="font-semibold text-brand-text">
-                              {CATEGORY_LABELS[item.category]}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span>{ALL_SUBTOPIC_LABELS[item.subTopic]}</span>
-                            {item.attribution && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span>{item.attribution}</span>
-                              </>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="tabular-nums text-ink-muted">
-                              {toBanglaNumber(item.text.length)} অক্ষর
-                            </span>
-                            <motion.button
-                              whileTap={{ scale: 0.85 }}
-                              type="button"
-                              onClick={() => toggleFavoriteId(item.id)}
-                              aria-label={
-                                starred ? 'সেভ তালিকা থেকে সরান' : 'প্রিয় তালিকায় সেভ করুন'
-                              }
-                              aria-pressed={starred}
-                              title={starred ? 'সেভ তালিকা থেকে সরান' : 'সেভ করুন'}
-                              className={`min-w-[38px] min-h-[38px] -mr-1.5 flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
-                                starred
-                                  ? 'text-amber-500 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60'
-                                  : 'text-ink-muted hover:text-amber-500 hover:bg-inset'
-                              }`}
-                            >
-                              <Star
-                                className={`w-4 h-4 ${
-                                  starred ? 'fill-amber-400 text-amber-500' : ''
-                                }`}
-                              />
-                            </motion.button>
-                          </div>
-                        </div>
-
-                        <p className="text-base md:text-[17px] leading-relaxed text-ink font-medium">
-                          {item.text}
-                        </p>
-
-                        <div className="mt-4 pt-3 border-t border-line flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2">
-                          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
-                            <button
-                              type="button"
-                              onClick={() => handleCopyText(item.text, item.id)}
-                              className={`min-h-[40px] px-2.5 sm:px-3.5 py-2 text-xs font-medium rounded-lg border transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                                isCopied
-                                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
-                                  : 'bg-card-alt text-ink-secondary border-line hover:bg-inset'
-                              }`}
-                            >
-                              {isCopied ? (
-                                <>
-                                  <Check className="w-3.5 h-3.5 shrink-0" />
-                                  কপি হয়েছে
-                                </>
-                              ) : (
-                                <>
-                                  <Copy className="w-3.5 h-3.5 shrink-0" />
-                                  কপি করুন
-                                </>
-                              )}
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onChangeCaption(item.text);
-                                onChangeAttribution(item.attribution);
-                              }}
-                              className="min-h-[40px] px-2.5 sm:px-3.5 py-2 text-xs font-medium text-ink-secondary bg-card-alt border border-line rounded-lg hover:bg-inset transition-colors flex items-center justify-center whitespace-nowrap cursor-pointer"
-                            >
-                              সম্পাদনা করুন
-                            </button>
-                          </div>
-
-                          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
-                            <motion.button
-                              whileTap={{ scale: 0.96 }}
-                              type="button"
-                              onClick={() => onSendToCard(item.text, item.attribution)}
-                              className="min-h-[40px] px-2.5 sm:px-3 py-2 text-xs font-medium text-brand-text bg-brand-soft border border-brand-border rounded-lg hover:bg-teal-100 dark:hover:bg-teal-900/60 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
-                            >
-                              <ImageIcon className="w-3.5 h-3.5 shrink-0" />
-                              কার্ড তৈরি
-                            </motion.button>
-                            <motion.button
-                              whileTap={{ scale: 0.96 }}
-                              type="button"
-                              onClick={() => onSendToReel(item.text, item.attribution)}
-                              className="min-h-[40px] px-2.5 sm:px-3 py-2 text-xs font-medium text-ink bg-inset border border-line rounded-lg hover:bg-line/70 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
-                            >
-                              <Clapperboard className="w-3.5 h-3.5 shrink-0" />
-                              রিল তৈরি
-                            </motion.button>
-                          </div>
-                        </div>
-                      </article>
-                    </ScrollReveal>
-                  );
-                })
-              )}
-            </motion.div>
-          </AnimatePresence>
+                        <ChevronDown className="w-4 h-4 shrink-0" />
+                        <span>
+                          আরও দেখুন ({toBanglaNumber(Math.min(PAGE_SIZE, remainingCount))}টি · বাকি{' '}
+                          {toBanglaNumber(remainingCount)}টি)
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
 
           {/* ক্যাপশন তালিকার নিচে র‍্যান্ডম জেনারেট কন্ট্রোল */}
           {categoryFilter !== 'saved' && (
@@ -724,7 +668,7 @@ export function CaptionGeneratorView({
                   <button
                     type="button"
                     onClick={handleCopyEditor}
-                    disabled={!activeCaption.trim()}
+                    disabled={!trimmedActiveCaption}
                     className={`flex-1 min-w-[108px] min-h-[44px] px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium rounded-xl border transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer ${
                       copiedEditor
                         ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
@@ -747,7 +691,7 @@ export function CaptionGeneratorView({
                   <button
                     type="button"
                     onClick={handleToggleEditorFavorite}
-                    disabled={!activeCaption.trim()}
+                    disabled={!trimmedActiveCaption}
                     aria-pressed={isEditorFavorited}
                     className={`min-h-[44px] px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-medium rounded-xl border transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 whitespace-nowrap cursor-pointer ${
                       isEditorFavorited

@@ -1,5 +1,12 @@
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { useMemo, useRef, useState } from 'react';
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { BrandKitDrawer } from './components/BrandKitDrawer';
 import { CaptionGeneratorView } from './components/CaptionGeneratorView';
 import { CardStudioView } from './components/CardStudioView';
@@ -31,7 +38,11 @@ import {
   getRevisedBanglaDate,
   HijriOffset,
 } from './utils/calendarDates';
-import { matchAndScoreCaption } from './utils/captionSearch';
+import {
+  buildCaptionSearchIndex,
+  prepareSearchQuery,
+  scoreIndexedCaption,
+} from './utils/captionSearch';
 
 const VIEW_TRANSITION = {
   duration: 0.18,
@@ -41,11 +52,19 @@ const VIEW_TRANSITION = {
 const DOWNLOAD_COUNT_KEY = 'ilhamify_download_count_v1';
 const HIJRI_OFFSET_KEY = 'ilhamify_hijri_offset_v1';
 const BANNER_DISMISSED_KEY = 'ilhamify_date_banner_dismissed_v1';
+const SEARCH_DEBOUNCE_MS = 200;
 
 const CATEGORY_LABELS: Record<CaptionCategory, string> = {
   islamic: 'ইসলামিক',
   motivational: 'মোটিভেশনাল',
 };
+
+// পুরো ক্যাপশন লাইব্রেরির জন্য মডিউল লেভেলে একবার প্রি-কম্পিউট করা সার্চ ইন্ডেক্স
+const LIBRARY_SEARCH_INDEX = buildCaptionSearchIndex(
+  CAPTIONS_LIBRARY,
+  (item) => ALL_SUBTOPIC_LABELS[item.subTopic],
+  (item) => CATEGORY_LABELS[item.category]
+);
 
 function interleaveCaptions(items: CaptionItem[]): CaptionItem[] {
   const islamic = items.filter((item) => item.category === 'islamic');
@@ -73,11 +92,29 @@ export default function App() {
   const [welcomeOpen, setWelcomeOpen] = useState<boolean>(() => !isInApp);
   const [welcomeContext, setWelcomeContext] = useState<'startup' | 'download'>('startup');
 
-  // হেডার ও ক্যাপশন জেনারেটরের জন্য একক ফিল্টার ও সার্চ স্টেট
+  // হেডার ও ক্যাপশন জেনারেটরের জন্য একক ফিল্টার ও ডিবাউন্সড সার্চ স্টেট
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [subTopic, setSubTopic] = useState<CaptionSubTopic>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState<string>('');
   const [filterSelectionTick, setFilterSelectionTick] = useState<number>(0);
+
+  // ২০০ms ডিবাউন্স — খালি হলে তাৎক্ষণিক রিসেট, যাতে কি-স্ট্রোকে ফ্রিজ না হয়
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      setDebouncedSearchQuery('');
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      startTransition(() => {
+        setDebouncedSearchQuery(trimmed);
+      });
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
 
   const {
     favoriteIds,
@@ -94,6 +131,16 @@ export default function App() {
     return [...customSaved, ...libraryFavorites];
   }, [favoriteIds, customSaved]);
 
+  const savedSearchIndex = useMemo(
+    () =>
+      buildCaptionSearchIndex(
+        savedPool,
+        (item) => ALL_SUBTOPIC_LABELS[item.subTopic],
+        (item) => CATEGORY_LABELS[item.category]
+      ),
+    [savedPool]
+  );
+
   const totalCaptionCount = CAPTIONS_LIBRARY.length;
   const categoryCounts = useMemo<Record<CaptionCategory, number>>(() => {
     const counts: Record<CaptionCategory, number> = {
@@ -107,43 +154,48 @@ export default function App() {
   }, []);
 
   const filteredPool = useMemo(() => {
-    const q = searchQuery.trim();
-    const source = categoryFilter === 'saved' ? savedPool : CAPTIONS_LIBRARY;
+    const prepared = prepareSearchQuery(debouncedSearchQuery);
+    const source =
+      categoryFilter === 'saved' ? savedSearchIndex : LIBRARY_SEARCH_INDEX;
+
+    if (!prepared) {
+      const matched: CaptionItem[] = [];
+      for (let i = 0; i < source.length; i++) {
+        const entry = source[i];
+        if (
+          categoryFilter !== 'saved' &&
+          categoryFilter !== 'all' &&
+          entry.item.category !== categoryFilter
+        ) {
+          continue;
+        }
+        if (subTopic !== 'all' && entry.item.subTopic !== subTopic) continue;
+        matched.push(entry.item);
+      }
+      return categoryFilter === 'all' ? interleaveCaptions(matched) : matched;
+    }
 
     const scored: { item: CaptionItem; score: number }[] = [];
-    for (const item of source) {
+    for (let i = 0; i < source.length; i++) {
+      const entry = source[i];
       if (
         categoryFilter !== 'saved' &&
         categoryFilter !== 'all' &&
-        item.category !== categoryFilter
+        entry.item.category !== categoryFilter
       ) {
         continue;
       }
-      if (subTopic !== 'all' && item.subTopic !== subTopic) continue;
+      if (subTopic !== 'all' && entry.item.subTopic !== subTopic) continue;
 
-      if (q) {
-        const score = matchAndScoreCaption(
-          item,
-          q,
-          ALL_SUBTOPIC_LABELS[item.subTopic],
-          CATEGORY_LABELS[item.category]
-        );
-        if (score > 0) {
-          scored.push({ item, score });
-        }
-      } else {
-        scored.push({ item, score: 1 });
+      const score = scoreIndexedCaption(entry, prepared);
+      if (score > 0) {
+        scored.push({ item: entry.item, score });
       }
     }
 
-    if (q) {
-      scored.sort((a, b) => b.score - a.score);
-      return scored.map((entry) => entry.item);
-    }
-
-    const matched = scored.map((entry) => entry.item);
-    return categoryFilter === 'all' ? interleaveCaptions(matched) : matched;
-  }, [categoryFilter, savedPool, subTopic, searchQuery]);
+    scored.sort((a, b) => b.score - a.score);
+    return scored.map((entry) => entry.item);
+  }, [categoryFilter, savedSearchIndex, subTopic, debouncedSearchQuery]);
 
   const downloadCountRef = useRef<number>((() => {
     try {
@@ -221,30 +273,39 @@ export default function App() {
     }
   };
 
-  const handleCategoryChange = (nextCategory: CategoryFilter) => {
+  const handleCategoryChange = useCallback((nextCategory: CategoryFilter) => {
     setActiveOccasionFilter(null);
     setCategoryFilter(nextCategory);
     setSubTopic('all');
     setFilterSelectionTick((t) => t + 1);
-  };
+  }, []);
 
-  const handleSubTopicChange = (nextSubTopic: CaptionSubTopic) => {
+  const handleSubTopicChange = useCallback((nextSubTopic: CaptionSubTopic) => {
     setActiveOccasionFilter(null);
     setSubTopic(nextSubTopic);
     setFilterSelectionTick((t) => t + 1);
-  };
+  }, []);
 
-  const handleResetSearchFilters = () => {
+  const handleResetSearchFilters = useCallback(() => {
     setActiveOccasionFilter(null);
     setSearchQuery('');
+    setDebouncedSearchQuery('');
     setSubTopic('all');
     setFilterSelectionTick((t) => t + 1);
-  };
+  }, []);
+
+  const handleChangeSearchQuery = useCallback((nextQuery: string) => {
+    setSearchQuery(nextQuery);
+    if (!nextQuery.trim()) {
+      setDebouncedSearchQuery('');
+    }
+  }, []);
 
   const handleViewOccasionCaptions = (occasion: DayOccasion) => {
     setCategoryFilter(occasion.category);
     setSubTopic('all');
     setSearchQuery('');
+    setDebouncedSearchQuery('');
     setActiveOccasionFilter(occasion);
     setOccasionTrigger((n) => n + 1);
     setActiveTab('captions');
@@ -253,21 +314,21 @@ export default function App() {
   const { brandKit, updateBrandKit, resetBrandKit } = useBrandKit();
   const { isDark, toggleTheme } = useTheme();
 
-  const handleSendToCard = (caption: string, attribution: string) => {
+  const handleSendToCard = useCallback((caption: string, attribution: string) => {
     setActiveCaption(caption);
     setActiveAttribution(attribution);
     setActiveTab('card');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, []);
 
-  const handleSendToReel = (caption: string, attribution: string) => {
+  const handleSendToReel = useCallback((caption: string, attribution: string) => {
     setActiveCaption(caption);
     setActiveAttribution(attribution);
     setActiveTab('reel');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, []);
 
-  const handleQuickComposeCaption = () => {
+  const handleQuickComposeCaption = useCallback(() => {
     setActiveTab('captions');
     window.setTimeout(() => {
       const textarea = document.getElementById('custom-caption-textarea') as HTMLTextAreaElement | null;
@@ -276,7 +337,20 @@ export default function App() {
         textarea.focus();
       }
     }, 240);
-  };
+  }, []);
+
+  const handleSelectTab = useCallback((tab: StudioTab) => {
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleOpenBrandKit = useCallback(() => {
+    setBrandDrawerOpen(true);
+  }, []);
+
+  const handleClearOccasionFilter = useCallback(() => {
+    setActiveOccasionFilter(null);
+  }, []);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -284,11 +358,8 @@ export default function App() {
         <FloatingCaptionsBackdrop />
         <Header
           activeTab={activeTab}
-          onSelectTab={(tab) => {
-            setActiveTab(tab);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          onOpenBrandKit={() => setBrandDrawerOpen(true)}
+          onSelectTab={handleSelectTab}
+          onOpenBrandKit={handleOpenBrandKit}
           onQuickComposeCaption={handleQuickComposeCaption}
           brandKit={brandKit}
           isDark={isDark}
@@ -302,11 +373,17 @@ export default function App() {
           matchedCount={filteredPool.length}
           onChangeCategory={handleCategoryChange}
           onChangeSubTopic={handleSubTopicChange}
-          onChangeSearchQuery={setSearchQuery}
+          onChangeSearchQuery={handleChangeSearchQuery}
           onResetSearchFilters={handleResetSearchFilters}
         />
 
-        <main className="relative z-10 flex-1 pb-4 md:pb-8">
+        {/* মূল কন্টেন্ট শিট: উপরে মিউটেড টিল ক্যাপ ব্যান্ড, তার ওপর হালকা রাউন্ড ক্রিম/আইভরি শিট (rounded-t-3xl) */}
+        <div className="relative z-10 flex-1 flex flex-col">
+          <div
+            aria-hidden="true"
+            className="w-full xl:max-w-7xl xl:mx-auto h-6 bg-header -mb-6 xl:border-x xl:border-white/12 dark:xl:border-header-border/75 transition-colors duration-200"
+          />
+          <main className="relative z-10 flex-1 w-full xl:max-w-7xl xl:mx-auto bg-canvas rounded-t-[24px] md:rounded-t-3xl xl:border-x xl:border-line/70 pt-2 md:pt-3 pb-4 md:pb-8 shadow-[0_-6px_22px_rgba(34,48,48,0.12)] dark:shadow-[0_-8px_26px_rgba(0,0,0,0.42)] transition-colors duration-200">
           {!bannerDismissed && (
             <DateOccasionBanner
               banglaDate={banglaDate}
@@ -337,10 +414,10 @@ export default function App() {
                   onSendToReel={handleSendToReel}
                   occasionFilter={activeOccasionFilter}
                   occasionTrigger={occasionTrigger}
-                  onClearOccasionFilter={() => setActiveOccasionFilter(null)}
+                  onClearOccasionFilter={handleClearOccasionFilter}
                   categoryFilter={categoryFilter}
                   subTopic={subTopic}
-                  searchQuery={searchQuery}
+                  searchQuery={debouncedSearchQuery}
                   filteredPool={filteredPool}
                   totalCaptionCount={totalCaptionCount}
                   savedPoolCount={savedPool.length}
@@ -351,7 +428,7 @@ export default function App() {
                   saveCustomCaption={saveCustomCaption}
                   onChangeCategory={handleCategoryChange}
                   onChangeSubTopic={handleSubTopicChange}
-                  onChangeSearchQuery={setSearchQuery}
+                  onChangeSearchQuery={handleChangeSearchQuery}
                   onResetSearchFilters={handleResetSearchFilters}
                 />
               </motion.div>
@@ -372,7 +449,7 @@ export default function App() {
                   onChangeAttribution={setActiveAttribution}
                   brandKit={brandKit}
                   onUpdateBrandKit={updateBrandKit}
-                  onOpenBrandKit={() => setBrandDrawerOpen(true)}
+                  onOpenBrandKit={handleOpenBrandKit}
                   onSendToReel={() => {
                     setActiveTab('reel');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -397,13 +474,14 @@ export default function App() {
                   onChangeAttribution={setActiveAttribution}
                   brandKit={brandKit}
                   onUpdateBrandKit={updateBrandKit}
-                  onOpenBrandKit={() => setBrandDrawerOpen(true)}
+                  onOpenBrandKit={handleOpenBrandKit}
                   onDownloadComplete={handleDownloadComplete}
                 />
               </motion.div>
             )}
           </AnimatePresence>
-        </main>
+          </main>
+        </div>
 
         <SiteFooter />
 

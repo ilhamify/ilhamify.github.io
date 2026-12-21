@@ -40,16 +40,33 @@ const SYNONYM_GROUPS: string[][] = RAW_SYNONYM_GROUPS.map((group) =>
   Array.from(new Set(group.map((term) => normalizeBanglaText(term)).filter(Boolean)))
 );
 
+// মডিউল লোডের সময় একবার তৈরি করা O(1) সমার্থক টার্ম → গ্রুপ ইনডেক্স ম্যাপ
+const TERM_TO_GROUPS: Map<string, number[]> = (() => {
+  const map = new Map<string, number[]>();
+  for (let groupIdx = 0; groupIdx < SYNONYM_GROUPS.length; groupIdx++) {
+    for (const term of SYNONYM_GROUPS[groupIdx]) {
+      const existing = map.get(term);
+      if (existing) {
+        existing.push(groupIdx);
+      } else {
+        map.set(term, [groupIdx]);
+      }
+    }
+  }
+  return map;
+})();
+
 export function getRelatedTerms(token: string): string[] {
   const normalized = normalizeBanglaText(token);
   if (normalized.length < 2) return [];
 
+  const groupIds = TERM_TO_GROUPS.get(normalized);
+  if (!groupIds) return [];
+
   const related = new Set<string>();
-  for (const group of SYNONYM_GROUPS) {
-    if (group.includes(normalized)) {
-      for (const term of group) {
-        if (term !== normalized) related.add(term);
-      }
+  for (const groupIdx of groupIds) {
+    for (const term of SYNONYM_GROUPS[groupIdx]) {
+      if (term !== normalized) related.add(term);
     }
   }
 
@@ -57,9 +74,184 @@ export function getRelatedTerms(token: string): string[] {
 }
 
 /**
- * সার্চ কুয়েরি অনুযায়ী ক্যাপশনের মিল যাচাই করে স্কোর রিটার্ন করে।
+ * প্রতিটি ক্যাপশনের জন্য একবার প্রি-কম্পিউট করা সার্চ ইন্ডেক্স এন্ট্রি।
+ * এর ফলে প্রতি কি-স্ট্রোকে regex নর্মালাইজেশন বা সমার্থক লুপ চালাতে হয় না।
+ */
+export interface CaptionSearchEntry {
+  item: CaptionItem;
+  textNorm: string;
+  attrNorm: string;
+  topicNorm: string;
+  catNorm: string;
+  fullHay: string;
+  synonymKeys: number[]; // এই ক্যাপশনে উপস্থিত সমার্থক গ্রুপগুলোর ইনডেক্স (বিটমাস্ক ছাড়াও ৩০+ গ্রুপ নিরাপদ)
+  synonymMask: number; // দ্রুত ৩২-বিট বিটমাস্ক (প্রথম ৩০টি গ্রুপের জন্য O(1) মিল)
+}
+
+export function buildCaptionSearchIndex(
+  items: CaptionItem[],
+  getSubTopicLabel: (item: CaptionItem) => string,
+  getCategoryLabel: (item: CaptionItem) => string
+): CaptionSearchEntry[] {
+  const entries = new Array<CaptionSearchEntry>(items.length);
+
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    const textNorm = normalizeBanglaText(item.text);
+    const attrNorm = normalizeBanglaText(item.attribution);
+    const topicNorm = normalizeBanglaText(getSubTopicLabel(item));
+    const catNorm = normalizeBanglaText(getCategoryLabel(item));
+    const fullHay = `${textNorm} ${attrNorm} ${topicNorm} ${catNorm}`;
+
+    let synonymMask = 0;
+    const synonymKeys: number[] = [];
+
+    for (let g = 0; g < SYNONYM_GROUPS.length; g++) {
+      const group = SYNONYM_GROUPS[g];
+      for (let t = 0; t < group.length; t++) {
+        if (fullHay.includes(group[t])) {
+          synonymKeys.push(g);
+          if (g < 30) {
+            synonymMask |= 1 << g;
+          }
+          break;
+        }
+      }
+    }
+
+    entries[i] = {
+      item,
+      textNorm,
+      attrNorm,
+      topicNorm,
+      catNorm,
+      fullHay,
+      synonymKeys,
+      synonymMask,
+    };
+  }
+
+  return entries;
+}
+
+export interface PreparedSearchToken {
+  value: string;
+  groupMask: number;
+  extraGroups: number[];
+}
+
+export interface PreparedSearchQuery {
+  normalized: string;
+  isShort: boolean; // ১ অক্ষরের কুয়েরিতে ভারী টোকেনাইজেশন ও সমার্থক হিসাব এড়িয়ে যাওয়া হয়
+  tokens: PreparedSearchToken[];
+}
+
+/**
+ * সার্চ কুয়েরি একবার নর্মালাইজ ও টোকেনাইজ করে রাখে,
+ * যাতে পুরো লাইব্রেরিতে লুপ চালানোর সময় প্রতিটি আইটেমের জন্য তা আর করতে না হয়।
+ */
+export function prepareSearchQuery(rawQuery: string): PreparedSearchQuery | null {
+  const normalized = normalizeBanglaText(rawQuery);
+  if (!normalized) return null;
+
+  if (normalized.length < 2) {
+    return {
+      normalized,
+      isShort: true,
+      tokens: [],
+    };
+  }
+
+  const rawTokens = normalized.split(' ');
+  const tokens: PreparedSearchToken[] = [];
+
+  for (let i = 0; i < rawTokens.length; i++) {
+    const token = rawTokens[i];
+    if (!token) continue;
+
+    let groupMask = 0;
+    const extraGroups: number[] = [];
+    const groupIds = TERM_TO_GROUPS.get(token);
+    if (groupIds) {
+      for (let g = 0; g < groupIds.length; g++) {
+        const gid = groupIds[g];
+        if (gid < 30) {
+          groupMask |= 1 << gid;
+        } else {
+          extraGroups.push(gid);
+        }
+      }
+    }
+
+    tokens.push({ value: token, groupMask, extraGroups });
+  }
+
+  return {
+    normalized,
+    isShort: false,
+    tokens,
+  };
+}
+
+/**
+ * প্রি-কম্পিউট করা ইন্ডেক্স এন্ট্রি ও প্রিপেয়ার্ড কুয়েরি দিয়ে অতি-দ্রুত স্কোর নির্ণয় করে।
  * - ০ মানে কোনো মিল নেই
  * - বড় সংখ্যা মানে আরও সরাসরি ও প্রাসঙ্গিক মিল
+ */
+export function scoreIndexedCaption(
+  entry: CaptionSearchEntry,
+  prepared: PreparedSearchQuery
+): number {
+  const q = prepared.normalized;
+
+  // ১. পুরো বাক্যাংশ বা শব্দ সরাসরি মিললে সর্বোচ্চ অগ্রাধিকার
+  if (entry.textNorm.includes(q)) return 100;
+  if (
+    entry.topicNorm.includes(q) ||
+    entry.attrNorm.includes(q) ||
+    entry.catNorm.includes(q)
+  ) {
+    return 85;
+  }
+
+  // ২. ১ অক্ষরের খুব ছোট ইনপুটে ভারী টোকেন ও সমার্থক হিসাব বাদ দেওয়া হয়
+  if (prepared.isShort || prepared.tokens.length === 0) {
+    return 0;
+  }
+
+  // ৩. একাধিক শব্দ হলে প্রতিটি শব্দ সরাসরি অথবা প্রি-কম্পিউট সমার্থক গ্রুপে মিলিয়ে দেখা
+  let score = 0;
+  for (let i = 0; i < prepared.tokens.length; i++) {
+    const token = prepared.tokens[i];
+    if (entry.fullHay.includes(token.value)) {
+      score += entry.textNorm.includes(token.value) ? 30 : 20;
+      continue;
+    }
+
+    let matchedSynonym = false;
+    if (token.groupMask !== 0 && (entry.synonymMask & token.groupMask) !== 0) {
+      matchedSynonym = true;
+    } else if (token.extraGroups.length > 0 && entry.synonymKeys.length > 0) {
+      for (let g = 0; g < token.extraGroups.length; g++) {
+        if (entry.synonymKeys.includes(token.extraGroups[g])) {
+          matchedSynonym = true;
+          break;
+        }
+      }
+    }
+
+    if (matchedSynonym) {
+      score += 12;
+    } else {
+      return 0;
+    }
+  }
+
+  return score;
+}
+
+/**
+ * একক ক্যাপশন যাচাইয়ের ব্যাকওয়ার্ড-কম্প্যাটিবল হেল্পার।
  */
 export function matchAndScoreCaption(
   item: CaptionItem,
@@ -67,38 +259,13 @@ export function matchAndScoreCaption(
   subTopicLabel: string,
   categoryLabel: string
 ): number {
-  const q = normalizeBanglaText(rawQuery);
-  if (!q) return 1;
+  const prepared = prepareSearchQuery(rawQuery);
+  if (!prepared) return 1;
 
-  const textNorm = normalizeBanglaText(item.text);
-  const attrNorm = normalizeBanglaText(item.attribution);
-  const topicNorm = normalizeBanglaText(subTopicLabel);
-  const catNorm = normalizeBanglaText(categoryLabel);
-  const fullHay = `${textNorm} ${attrNorm} ${topicNorm} ${catNorm}`;
-
-  // ১. পুরো বাক্যাংশ বা শব্দ সরাসরি মিললে সর্বোচ্চ অগ্রাধিকার
-  if (textNorm.includes(q)) return 100;
-  if (topicNorm.includes(q) || attrNorm.includes(q) || catNorm.includes(q)) return 85;
-
-  // ২. একাধিক শব্দ হলে প্রতিটি শব্দ সরাসরি অথবা সমার্থক শব্দ দিয়ে মিলিয়ে দেখা
-  const tokens = q.split(' ').filter((t) => t.length > 0);
-  if (tokens.length === 0) return 1;
-
-  let score = 0;
-  for (const token of tokens) {
-    if (fullHay.includes(token)) {
-      score += textNorm.includes(token) ? 30 : 20;
-      continue;
-    }
-
-    const related = getRelatedTerms(token);
-    const matchedRelated = related.find((term) => fullHay.includes(term));
-    if (matchedRelated) {
-      score += textNorm.includes(matchedRelated) ? 14 : 10;
-    } else {
-      return 0;
-    }
-  }
-
-  return score;
+  const entry = buildCaptionSearchIndex(
+    [item],
+    () => subTopicLabel,
+    () => categoryLabel
+  )[0];
+  return scoreIndexedCaption(entry, prepared);
 }
