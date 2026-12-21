@@ -6,9 +6,13 @@ import { PWAInstallGuideContent } from './PWAInstallGuideContent';
 
 interface PWAInstallButtonProps {
   compact?: boolean;
+  responsiveLabel?: boolean;
 }
 
-export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
+export function PWAInstallButton({
+  compact = false,
+  responsiveLabel = false,
+}: PWAInstallButtonProps) {
   const { isInstallable, isInstalled, isIOS, isChrome, browserKind, install } = usePWAInstall();
   const [showInstallGuide, setShowInstallGuide] = useState(false);
 
@@ -36,12 +40,22 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
         onClick={handleInstallClick}
         className={
           compact
-            ? 'px-2.5 py-2 min-h-[40px] text-xs font-semibold text-teal-800 dark:text-teal-100 bg-white dark:bg-[#192828] border border-teal-200 dark:border-teal-700/70 rounded-lg hover:bg-teal-50 dark:hover:bg-[#213333] transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0'
-            : 'px-3.5 py-2 text-sm font-medium text-teal-800 dark:text-teal-100 bg-teal-50 dark:bg-teal-900/50 border border-teal-200 dark:border-teal-700/60 rounded-lg hover:bg-teal-100 dark:hover:bg-teal-800/60 transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700'
+            ? 'px-2 min-[390px]:px-2.5 py-2 min-h-[38px] min-[390px]:min-h-[40px] text-[11px] min-[390px]:text-xs font-semibold text-teal-800 dark:text-teal-100 bg-white dark:bg-[#192828] border border-teal-200 dark:border-teal-700/70 rounded-lg hover:bg-teal-50 dark:hover:bg-[#213333] transition-colors flex items-center gap-1 min-[390px]:gap-1.5 whitespace-nowrap shrink-0'
+            : 'min-h-[38px] px-2.5 lg:px-3.5 py-2 text-xs lg:text-sm font-medium text-teal-800 dark:text-teal-100 bg-teal-50 dark:bg-teal-900/50 border border-teal-200 dark:border-teal-700/60 rounded-lg hover:bg-teal-100 dark:hover:bg-teal-800/60 transition-colors flex items-center gap-1.5 lg:gap-2 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700'
         }
+        aria-label="অ্যাপ ইনস্টল করুন"
       >
         <Download className="w-4 h-4 shrink-0" />
-        <span>{compact ? 'ইনস্টল' : 'অ্যাপ ইনস্টল করুন'}</span>
+        {compact ? (
+          <span className="hidden min-[360px]:inline">ইনস্টল</span>
+        ) : responsiveLabel ? (
+          <>
+            <span className="lg:hidden">ইনস্টল</span>
+            <span className="hidden lg:inline">অ্যাপ ইনস্টল করুন</span>
+          </>
+        ) : (
+          <span>অ্যাপ ইনস্টল করুন</span>
+        )}
       </motion.button>
 
       <AnimatePresence>
@@ -51,7 +65,7 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/55 dark:bg-black/70 backdrop-blur-xs p-0 sm:p-4"
+            className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-slate-950/55 dark:bg-black/70 backdrop-blur-xs p-0 sm:p-4"
             role="dialog"
             aria-modal="true"
             aria-labelledby="pwa-install-guide-title"
@@ -61,7 +75,7 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#142020] p-5 sm:p-6 shadow-xl border border-slate-200 dark:border-slate-800"
+              className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#142020] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:p-6 shadow-xl border border-slate-200 dark:border-slate-800"
             >
               <div className="sm:hidden flex justify-center mb-3">
                 <div className="w-10 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700" />

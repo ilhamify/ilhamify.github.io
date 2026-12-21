@@ -248,8 +248,8 @@ export function CardStudioView({
         <div className="lg:col-span-7 lg:order-2 lg:sticky lg:top-24 space-y-4">
           <ScrollReveal delayMs={50}>
             <div className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 md:p-6 transition-colors duration-200">
-            <div className="flex items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
-              <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
                 <span className="font-semibold text-slate-900 dark:text-slate-100">কার্ড প্রিভিউ</span>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">{aspectSpec.sublabel} পিক্সেল</span>
@@ -257,18 +257,18 @@ export function CardStudioView({
               <button
                 type="button"
                 onClick={onSendToReel}
-                className="min-h-[38px] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-[#192828] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-[#213333] transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                className="min-h-[38px] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-[#192828] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-[#213333] transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                <Clapperboard className="w-3.5 h-3.5" />
+                <Clapperboard className="w-3.5 h-3.5 shrink-0" />
                 রিল ভিডিও বানান
               </button>
             </div>
 
-            <div className="py-5 flex items-center justify-center bg-slate-100/80 dark:bg-[#0A1111] rounded-xl mt-4 px-4 overflow-hidden">
+            <div className="py-4 sm:py-5 flex items-center justify-center bg-slate-100/80 dark:bg-[#0A1111] rounded-xl mt-4 px-2.5 sm:px-4 overflow-hidden">
               <div ref={stageScope} className="flex items-center justify-center max-w-full">
                 <canvas
                   ref={previewCanvasRef}
-                  className="max-w-full w-auto h-auto max-h-[540px] rounded-xl shadow-md border border-slate-200/80 dark:border-slate-800"
+                  className="max-w-full w-auto h-auto max-h-[460px] sm:max-h-[540px] rounded-xl shadow-md border border-slate-200/80 dark:border-slate-800"
                   style={{
                     aspectRatio: `${aspectSpec.width} / ${aspectSpec.height}`,
                   }}
@@ -316,7 +316,7 @@ export function CardStudioView({
 
           {/* ক্যাপশন লেখা */}
           <ScrollReveal>
-            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3.5 transition-colors duration-200">
+            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3.5 transition-colors duration-200">
               <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">কার্ডের লেখা</h2>
               <textarea
                 rows={3}
@@ -337,11 +337,11 @@ export function CardStudioView({
 
           {/* অনুপাত নির্বাচন */}
           <ScrollReveal delayMs={50}>
-            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3 transition-colors duration-200">
+            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 transition-colors duration-200">
               <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 কার্ডের মাপ (অনুপাত)
               </h2>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                 {ASPECT_RATIOS.map((ratio) => {
                   const active = settings.aspectRatio === ratio.id;
                   return (
@@ -349,15 +349,17 @@ export function CardStudioView({
                       key={ratio.id}
                       type="button"
                       onClick={() => setSettings((s) => ({ ...s, aspectRatio: ratio.id }))}
-                      className={`min-h-[52px] px-3 py-2 rounded-xl border text-left transition-colors ${
+                      className={`min-h-[54px] min-w-0 px-2 sm:px-3 py-2 rounded-xl border text-center sm:text-left transition-colors ${
                         active
                           ? 'bg-teal-700 text-white border-teal-700'
                           : 'bg-white dark:bg-[#192828] text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
                       }`}
                     >
-                      <div className="text-xs font-semibold whitespace-nowrap">{ratio.label}</div>
+                      <div className="text-[11px] sm:text-xs font-semibold leading-tight">
+                        {ratio.label}
+                      </div>
                       <div
-                        className={`text-[11px] tabular-nums mt-0.5 ${
+                        className={`text-[10px] sm:text-[11px] tabular-nums mt-0.5 leading-tight ${
                           active ? 'text-teal-100' : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
@@ -395,7 +397,7 @@ export function CardStudioView({
 
           {/* বাংলা টাইপোগ্রাফি */}
           <ScrollReveal delayMs={50}>
-            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 transition-colors duration-200">
+            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 transition-colors duration-200">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Type className="w-4 h-4 text-slate-500 dark:text-slate-400" />
               বাংলা ফন্ট ও বিন্যাস
@@ -409,7 +411,7 @@ export function CardStudioView({
                     key={preset.id}
                     type="button"
                     onClick={() => setSettings((s) => ({ ...s, typographyId: preset.id }))}
-                    className={`min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border transition-colors text-left ${
+                    className={`min-h-[42px] px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-medium rounded-xl border transition-colors text-left leading-snug ${
                       active
                         ? 'bg-teal-700 text-white border-teal-700'
                         : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
@@ -421,7 +423,7 @@ export function CardStudioView({
               })}
             </div>
 
-            <div className="grid grid-cols-2 gap-4 items-center">
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4 items-center">
               <div>
                 <div className="flex items-center justify-between text-xs mb-1.5">
                   <span className="font-medium text-slate-700 dark:text-slate-300">ফন্টের আকার</span>
@@ -504,7 +506,7 @@ export function CardStudioView({
 
           {/* কাস্টম নাম ও লোগো */}
           <ScrollReveal delayMs={50}>
-            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3 transition-colors duration-200">
+            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 transition-colors duration-200">
             <div className="flex items-center justify-between gap-4">
               <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <Stamp className="w-4 h-4 text-slate-500 dark:text-slate-400" />

@@ -201,7 +201,7 @@ export function ThemeSelectorGrid({
   const overlayPercent = Math.round(overlayOpacity * 100);
 
   return (
-    <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 transition-colors duration-200">
+    <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 transition-colors duration-200">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2 whitespace-nowrap">
           <Palette className="w-4 h-4 text-teal-700 dark:text-teal-300 shrink-0" />
@@ -241,7 +241,7 @@ export function ThemeSelectorGrid({
 
       {/* "সবগুলো" ট্যাবে মিশ্র সাজানোর বার */}
       {filter === 'all' && (
-        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
           <span>সব ক্যাটাগরি থেকে পালাক্রমে মিশ্রিত</span>
           <button
             type="button"
@@ -333,7 +333,7 @@ export function ThemeSelectorGrid({
         />
 
         {customBgUrl ? (
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0">
               <img
                 src={customBgUrl}
@@ -405,7 +405,7 @@ export function ThemeSelectorGrid({
           </span>
         </div>
 
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-4 gap-1 sm:gap-1.5">
           {OVERLAY_MODE_OPTIONS.map((opt) => {
             const active = overlayMode === opt.id;
             return (
@@ -413,7 +413,7 @@ export function ThemeSelectorGrid({
                 key={opt.id}
                 type="button"
                 onClick={() => onChangeOverlayMode(opt.id)}
-                className={`min-h-[38px] px-2 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap truncate ${
+                className={`min-h-[38px] px-1 sm:px-2 py-1.5 text-[11px] sm:text-xs font-medium rounded-lg border transition-colors whitespace-nowrap truncate ${
                   active
                     ? 'bg-slate-900 dark:bg-teal-700 text-white border-slate-900 dark:border-teal-700'
                     : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-[#213333]'

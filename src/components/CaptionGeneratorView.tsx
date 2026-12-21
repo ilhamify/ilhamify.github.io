@@ -495,7 +495,7 @@ export function CaptionGeneratorView({
           </div>
 
           {/* মূল ফিল্টার প্যানেল */}
-          <div className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 md:p-5 space-y-4 transition-colors duration-200">
+          <div className="relative z-20 bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 md:p-5 space-y-4 transition-colors duration-200">
             {/* ক্যাটাগরি ও সেভ করা ক্যাপশন */}
             <div ref={categoryMenuRef} className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -777,7 +777,7 @@ export function CaptionGeneratorView({
                               handleSubTopicChange(topic.id);
                               setKeywordMenuOpen(false);
                             }}
-                            className={`min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                            className={`min-h-[36px] max-w-full px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors text-left leading-snug break-words cursor-pointer ${
                               active
                                 ? 'bg-teal-700 text-white border-teal-700'
                                 : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-100 dark:hover:bg-[#203232]'
@@ -879,7 +879,7 @@ export function CaptionGeneratorView({
                       delayMs={idx < 3 ? idx * 45 : (idx % 3) * 55}
                     >
                       <article
-                        className={`border rounded-2xl p-5 transition-colors duration-300 ${
+                        className={`border rounded-2xl p-4 sm:p-5 transition-colors duration-300 ${
                           isNewlyGenerated
                             ? 'bg-teal-100/75 dark:bg-teal-900/45 border-teal-700 dark:border-teal-400 ring-2 ring-teal-700/20 dark:ring-teal-400/20'
                             : isSelected
@@ -888,8 +888,8 @@ export function CaptionGeneratorView({
                         }`}
                       >
                       {/* মেটাডেটা লাইন ও প্রিয় বাটন */}
-                      <div className="flex items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400 mb-2">
-                        <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex items-start sm:items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 mb-2">
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
                           <span className="font-medium text-slate-700 dark:text-slate-200">
                             {CATEGORY_LABELS[item.category]}
                           </span>
@@ -931,12 +931,12 @@ export function CaptionGeneratorView({
                         {item.text}
                       </p>
 
-                    <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                    <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2">
+                      <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
                         <button
                           type="button"
                           onClick={() => handleCopyText(item.text, item.id)}
-                          className={`min-h-[40px] px-3.5 py-2 text-xs font-medium rounded-lg border transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                          className={`min-h-[40px] px-2.5 sm:px-3.5 py-2 text-xs font-medium rounded-lg border transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
                             isCopied
                               ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
                               : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-[#213333]'
@@ -944,12 +944,12 @@ export function CaptionGeneratorView({
                         >
                           {isCopied ? (
                             <>
-                              <Check className="w-3.5 h-3.5" />
+                              <Check className="w-3.5 h-3.5 shrink-0" />
                               কপি হয়েছে
                             </>
                           ) : (
                             <>
-                              <Copy className="w-3.5 h-3.5" />
+                              <Copy className="w-3.5 h-3.5 shrink-0" />
                               কপি করুন
                             </>
                           )}
@@ -961,29 +961,29 @@ export function CaptionGeneratorView({
                             onChangeCaption(item.text);
                             onChangeAttribution(item.attribution);
                           }}
-                          className="min-h-[40px] px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-[#192828] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-[#213333] transition-colors whitespace-nowrap"
+                          className="min-h-[40px] px-2.5 sm:px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-[#192828] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-[#213333] transition-colors flex items-center justify-center whitespace-nowrap"
                         >
                           সম্পাদনা করুন
                         </button>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
                         <motion.button
                           whileTap={{ scale: 0.96 }}
                           type="button"
                           onClick={() => onSendToCard(item.text, item.attribution)}
-                          className="min-h-[40px] px-3 py-2 text-xs font-medium text-teal-800 dark:text-teal-100 bg-teal-50 dark:bg-teal-900/50 border border-teal-200 dark:border-teal-700/60 rounded-lg hover:bg-teal-100 dark:hover:bg-teal-800/60 transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                          className="min-h-[40px] px-2.5 sm:px-3 py-2 text-xs font-medium text-teal-800 dark:text-teal-100 bg-teal-50 dark:bg-teal-900/50 border border-teal-200 dark:border-teal-700/60 rounded-lg hover:bg-teal-100 dark:hover:bg-teal-800/60 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
                         >
-                          <ImageIcon className="w-3.5 h-3.5" />
+                          <ImageIcon className="w-3.5 h-3.5 shrink-0" />
                           কার্ড তৈরি
                         </motion.button>
                         <motion.button
                           whileTap={{ scale: 0.96 }}
                           type="button"
                           onClick={() => onSendToReel(item.text, item.attribution)}
-                          className="min-h-[40px] px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-100 bg-slate-100 dark:bg-[#1E2E2E] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-200 dark:hover:bg-[#273B3B] transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                          className="min-h-[40px] px-2.5 sm:px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-100 bg-slate-100 dark:bg-[#1E2E2E] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-200 dark:hover:bg-[#273B3B] transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
                         >
-                          <Clapperboard className="w-3.5 h-3.5" />
+                          <Clapperboard className="w-3.5 h-3.5 shrink-0" />
                           রিল তৈরি
                         </motion.button>
                       </div>
@@ -1042,7 +1042,7 @@ export function CaptionGeneratorView({
         {/* ডান কলাম: কাস্টম ক্যাপশন এডিটর */}
         <aside className="lg:col-span-5 lg:sticky lg:top-24">
           <ScrollReveal delayMs={60}>
-            <div className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 md:p-6 space-y-5 transition-colors duration-200">
+            <div className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 md:p-6 space-y-5 transition-colors duration-200">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -1094,12 +1094,12 @@ export function CaptionGeneratorView({
             </div>
 
             <div className="pt-2 space-y-2.5">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={handleCopyEditor}
                   disabled={!activeCaption.trim()}
-                  className={`flex-1 min-h-[44px] px-4 py-2.5 text-sm font-medium rounded-xl border transition-colors flex items-center justify-center gap-2 ${
+                  className={`flex-1 min-w-[108px] min-h-[44px] px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium rounded-xl border transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap ${
                     copiedEditor
                       ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
                       : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-[#213333] disabled:opacity-50'
@@ -1107,12 +1107,12 @@ export function CaptionGeneratorView({
                 >
                   {copiedEditor ? (
                     <>
-                      <Check className="w-4 h-4" />
+                      <Check className="w-4 h-4 shrink-0" />
                       কপি হয়েছে
                     </>
                   ) : (
                     <>
-                      <Copy className="w-4 h-4" />
+                      <Copy className="w-4 h-4 shrink-0" />
                       কপি করুন
                     </>
                   )}
@@ -1123,14 +1123,14 @@ export function CaptionGeneratorView({
                   onClick={handleToggleEditorFavorite}
                   disabled={!activeCaption.trim()}
                   aria-pressed={isEditorFavorited}
-                  className={`min-h-[44px] px-3.5 py-2.5 text-sm font-medium rounded-xl border transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 whitespace-nowrap ${
+                  className={`min-h-[44px] px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-medium rounded-xl border transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 whitespace-nowrap ${
                     isEditorFavorited
                       ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/70 hover:bg-amber-100 dark:hover:bg-amber-900/60'
                       : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-[#213333]'
                   }`}
                 >
                   <Star
-                    className={`w-4 h-4 ${
+                    className={`w-4 h-4 shrink-0 ${
                       isEditorFavorited ? 'fill-amber-400 text-amber-500' : 'text-slate-400'
                     }`}
                   />
@@ -1143,28 +1143,28 @@ export function CaptionGeneratorView({
                     onChangeCaption('');
                     onChangeAttribution('');
                   }}
-                  className="min-h-[44px] px-3.5 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-[#192828] border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-[#213333] transition-colors"
+                  className="min-h-[44px] px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-[#192828] border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-[#213333] transition-colors whitespace-nowrap"
                 >
                   মুছুন
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                 <button
                   type="button"
                   onClick={() => onSendToCard(activeCaption, activeAttribution)}
-                  className="min-h-[46px] px-4 py-2.5 text-sm font-semibold text-white bg-teal-700 rounded-xl hover:bg-teal-800 dark:hover:bg-teal-500 transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+                  className="min-h-[46px] px-2.5 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-teal-700 rounded-xl hover:bg-teal-800 dark:hover:bg-teal-500 transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap"
                 >
-                  <ImageIcon className="w-4 h-4" />
+                  <ImageIcon className="w-4 h-4 shrink-0" />
                   কার্ড মেকার
                 </button>
 
                 <button
                   type="button"
                   onClick={() => onSendToReel(activeCaption, activeAttribution)}
-                  className="min-h-[46px] px-4 py-2.5 text-sm font-semibold text-white bg-slate-900 dark:bg-[#1E2E2E] dark:border dark:border-slate-700 rounded-xl hover:bg-slate-800 dark:hover:bg-[#273B3B] transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+                  className="min-h-[46px] px-2.5 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-slate-900 dark:bg-[#1E2E2E] dark:border dark:border-slate-700 rounded-xl hover:bg-slate-800 dark:hover:bg-[#273B3B] transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap"
                 >
-                  <Clapperboard className="w-4 h-4" />
+                  <Clapperboard className="w-4 h-4 shrink-0" />
                   রিল মেকার
                 </button>
               </div>

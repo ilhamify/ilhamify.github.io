@@ -1015,8 +1015,8 @@ export function ReelMakerView({
         <div className="lg:col-span-6 lg:order-2 lg:sticky lg:top-24 space-y-4">
           <ScrollReveal delayMs={50}>
             <div className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 md:p-6 space-y-4 transition-colors duration-200">
-            <div className="flex items-center justify-between gap-4 pb-3 border-b border-slate-100 dark:border-slate-800">
-              <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
                 <span className="font-semibold text-slate-900 dark:text-slate-100">
                   ৯:১৬ রিল প্রিভিউ
                 </span>
@@ -1026,13 +1026,13 @@ export function ReelMakerView({
                   {settings.resolution === '1080p' ? '১০৮০পি' : '৭২০পি'}
                 </span>
               </div>
-              <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
+              <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
                 {formatBanglaSeconds(progress * settings.duration)} /{' '}
                 {formatBanglaSeconds(settings.duration)}
               </span>
             </div>
 
-            <div className="py-4 px-4 bg-slate-100/80 dark:bg-[#0A1111] rounded-xl flex justify-center overflow-hidden">
+            <div className="py-4 px-2.5 sm:px-4 bg-slate-100/80 dark:bg-[#0A1111] rounded-xl flex justify-center overflow-hidden">
               <div ref={stageScope} className="w-full flex justify-center">
                 <canvas
                   ref={previewCanvasRef}
@@ -1124,7 +1124,7 @@ export function ReelMakerView({
                   transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
                   className="space-y-2.5"
                 >
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                  <div className="flex flex-col gap-3">
                     <div className="text-xs text-slate-500 dark:text-slate-400">
                       {exportState === 'ready' ? (
                         <span className="text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-1.5">
@@ -1140,16 +1140,16 @@ export function ReelMakerView({
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       {exportState === 'ready' && exportedVideoBlob && (
                         <motion.button
                           whileTap={{ scale: 0.97 }}
                           type="button"
                           onClick={handleShareVideo}
                           disabled={isSharing}
-                          className="flex-1 sm:flex-initial min-h-[46px] px-4 py-2.5 text-sm font-semibold text-teal-800 dark:text-teal-100 bg-teal-50 dark:bg-teal-900/50 border border-teal-300 dark:border-teal-700/70 rounded-xl hover:bg-teal-100 dark:hover:bg-teal-800/60 disabled:opacity-60 transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+                          className="flex-1 min-w-[130px] min-h-[46px] px-3.5 py-2.5 text-sm font-semibold text-teal-800 dark:text-teal-100 bg-teal-50 dark:bg-teal-900/50 border border-teal-300 dark:border-teal-700/70 rounded-xl hover:bg-teal-100 dark:hover:bg-teal-800/60 disabled:opacity-60 transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
                         >
-                          <Share2 className="w-4 h-4" />
+                          <Share2 className="w-4 h-4 shrink-0" />
                           {isSharing ? 'শেয়ার হচ্ছে...' : 'শেয়ার করুন'}
                         </motion.button>
                       )}
@@ -1158,9 +1158,9 @@ export function ReelMakerView({
                         <a
                           href={exportedVideoUrl}
                           download={exportedFileName || `ilhamify-reel-${settings.duration}s.${exportedExt}`}
-                          className="flex-1 sm:flex-initial min-h-[46px] px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#192828] border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-[#213333] transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+                          className="flex-1 min-w-[130px] min-h-[46px] px-3.5 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#192828] border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-[#213333] transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
                         >
-                          <Download className="w-4 h-4" />
+                          <Download className="w-4 h-4 shrink-0" />
                           ফাইল সেভ করুন
                         </a>
                       )}
@@ -1169,9 +1169,9 @@ export function ReelMakerView({
                         <button
                           type="button"
                           onClick={handleDownloadFallbackFrame}
-                          className="min-h-[46px] px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-slate-100 dark:bg-[#1E2E2E] border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-200 dark:hover:bg-[#273B3B] transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+                          className="flex-1 min-w-[150px] min-h-[46px] px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-slate-100 dark:bg-[#1E2E2E] border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-200 dark:hover:bg-[#273B3B] transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
                         >
-                          <Download className="w-4 h-4" />
+                          <Download className="w-4 h-4 shrink-0" />
                           ছবি ডাউনলোড করুন
                         </button>
                       )}
@@ -1180,9 +1180,9 @@ export function ReelMakerView({
                         whileTap={{ scale: 0.97 }}
                         type="button"
                         onClick={handleExportVideo}
-                        className="w-full sm:w-auto min-h-[46px] px-5 py-2.5 text-sm font-semibold text-white bg-teal-700 rounded-xl hover:bg-teal-800 dark:hover:bg-teal-500 transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+                        className="w-full sm:w-auto sm:flex-1 min-w-[170px] min-h-[46px] px-5 py-2.5 text-sm font-semibold text-white bg-teal-700 rounded-xl hover:bg-teal-800 dark:hover:bg-teal-500 transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
                       >
-                        <Film className="w-4 h-4" />
+                        <Film className="w-4 h-4 shrink-0" />
                         ভিডিও ডাউনলোড করুন
                       </motion.button>
                     </div>
@@ -1223,7 +1223,7 @@ export function ReelMakerView({
 
           {/* রিলের লেখা */}
           <ScrollReveal>
-            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3.5 transition-colors duration-200">
+            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3.5 transition-colors duration-200">
               <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 রিলের ক্যাপশন
               </h2>
@@ -1246,7 +1246,7 @@ export function ReelMakerView({
 
           {/* মোশন ও সময়কাল */}
           <ScrollReveal delayMs={50}>
-            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 transition-colors duration-200">
+            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 transition-colors duration-200">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-slate-500 dark:text-slate-400" />
               মোশন ও সময়কাল
@@ -1296,7 +1296,7 @@ export function ReelMakerView({
                         setSettings((s) => ({ ...s, duration: dur }));
                         setProgress(0);
                       }}
-                      className={`min-h-[40px] rounded-lg border text-xs font-semibold tabular-nums transition-colors ${
+                      className={`min-h-[40px] px-1.5 rounded-lg border text-[11px] sm:text-xs font-semibold tabular-nums leading-tight transition-colors ${
                         settings.duration === dur
                           ? 'bg-slate-900 dark:bg-teal-700 text-white border-slate-900 dark:border-teal-700'
                           : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-[#213333]'
@@ -1316,7 +1316,7 @@ export function ReelMakerView({
                   <button
                     type="button"
                     onClick={() => setSettings((s) => ({ ...s, resolution: '720p' }))}
-                    className={`min-h-[40px] rounded-lg border text-xs font-semibold tabular-nums transition-colors ${
+                    className={`min-h-[40px] px-2 rounded-lg border text-[11px] sm:text-xs font-semibold tabular-nums leading-tight transition-colors ${
                       settings.resolution === '720p'
                         ? 'bg-slate-900 dark:bg-teal-700 text-white border-slate-900 dark:border-teal-700'
                         : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-[#213333]'
@@ -1327,7 +1327,7 @@ export function ReelMakerView({
                   <button
                     type="button"
                     onClick={() => setSettings((s) => ({ ...s, resolution: '1080p' }))}
-                    className={`min-h-[40px] rounded-lg border text-xs font-semibold tabular-nums transition-colors ${
+                    className={`min-h-[40px] px-2 rounded-lg border text-[11px] sm:text-xs font-semibold tabular-nums leading-tight transition-colors ${
                       settings.resolution === '1080p'
                         ? 'bg-slate-900 dark:bg-teal-700 text-white border-slate-900 dark:border-teal-700'
                         : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-[#213333]'
@@ -1367,10 +1367,10 @@ export function ReelMakerView({
 
           {/* অডিও আপলোড ও প্রিভিউ */}
           <ScrollReveal delayMs={50}>
-            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3.5 transition-colors duration-200">
-            <div className="flex items-center justify-between gap-2">
+            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3.5 transition-colors duration-200">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
               <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <Music className="w-4 h-4 text-teal-700 dark:text-teal-300" />
+                <Music className="w-4 h-4 text-teal-700 dark:text-teal-300 shrink-0" />
                 রিলের অডিও (ঐচ্ছিক)
               </h2>
               <span className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -1566,7 +1566,7 @@ export function ReelMakerView({
 
           {/* বাংলা ফন্ট ও আকার */}
           <ScrollReveal delayMs={50}>
-            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 transition-colors duration-200">
+            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 transition-colors duration-200">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Type className="w-4 h-4 text-slate-500 dark:text-slate-400" />
               বাংলা ফন্ট
@@ -1580,7 +1580,7 @@ export function ReelMakerView({
                     key={preset.id}
                     type="button"
                     onClick={() => setSettings((s) => ({ ...s, typographyId: preset.id }))}
-                    className={`min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border transition-colors text-left ${
+                    className={`min-h-[42px] px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-medium rounded-xl border transition-colors text-left leading-snug ${
                       active
                         ? 'bg-teal-700 text-white border-teal-700'
                         : 'bg-white dark:bg-[#192828] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
@@ -1592,7 +1592,7 @@ export function ReelMakerView({
               })}
             </div>
 
-            <div className="grid grid-cols-2 gap-4 items-center">
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4 items-center">
               <div>
                 <div className="flex items-center justify-between text-xs mb-1.5">
                   <span className="font-medium text-slate-700 dark:text-slate-300">ফন্টের আকার</span>
@@ -1650,7 +1650,7 @@ export function ReelMakerView({
 
           {/* কাস্টম নাম ও লোগো */}
           <ScrollReveal delayMs={50}>
-            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3 transition-colors duration-200">
+            <section className="bg-white dark:bg-[#142020] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 transition-colors duration-200">
             <div className="flex items-center justify-between gap-4">
               <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <Stamp className="w-4 h-4 text-slate-500 dark:text-slate-400" />

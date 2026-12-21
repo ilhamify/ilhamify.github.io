@@ -34,24 +34,24 @@ export function Header({
     <>
       {/* ডেস্কটপ স্থির (Fixed) টপ বার */}
       <header className="fixed top-0 left-0 right-0 z-40 hidden md:block bg-white/92 dark:bg-[#111B1B]/92 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800/90 shadow-[0_1px_12px_rgba(18,27,27,0.04)] dark:shadow-[0_1px_16px_rgba(0,0,0,0.38)] transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4 lg:gap-8">
+        <div className="max-w-7xl mx-auto px-4 lg:px-6 h-16 flex items-center justify-between gap-3 lg:gap-8">
           {/* ব্র্যান্ড নাম ও লোগো */}
           <button
             type="button"
             onClick={() => onSelectTab('captions')}
             aria-label="Ilhamify ইলহামিফাই"
-            className="flex items-center gap-2.5 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700"
+            className="flex items-center gap-2 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700"
           >
             <img
               src={`${import.meta.env.BASE_URL}logo.png`}
               alt="Ilhamify ইলহামিফাই"
-              className="h-9 w-auto object-contain transition-[filter] duration-200 dark:brightness-[1.85] dark:saturate-[0.7]"
+              className="h-8 lg:h-9 w-auto object-contain transition-[filter] duration-200 dark:brightness-[1.85] dark:saturate-[0.7]"
             />
             <span className="sr-only">Ilhamify ইলহামিফাই</span>
           </button>
 
           {/* নেভিগেশন ট্যাব */}
-          <nav aria-label="মূল ওয়ার্কস্পেস" className="flex items-center gap-5 lg:gap-8">
+          <nav aria-label="মূল ওয়ার্কস্পেস" className="flex items-center gap-3.5 lg:gap-8 min-w-0">
             {DESKTOP_TABS.map((tab) => {
               const active = activeTab === tab.id;
               return (
@@ -59,7 +59,7 @@ export function Header({
                   key={tab.id}
                   type="button"
                   onClick={() => onSelectTab(tab.id)}
-                  className={`relative py-2 text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700 ${
+                  className={`relative py-2 text-[13px] lg:text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700 ${
                     active
                       ? 'text-teal-800 dark:text-teal-200'
                       : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
@@ -79,7 +79,7 @@ export function Header({
           </nav>
 
           {/* থিম সুইচার, অ্যাপ ইনস্টল ও কাস্টম নাম/লোগো অ্যাকশন */}
-          <div className="flex items-center gap-2 lg:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 lg:gap-2.5 shrink-0">
             <motion.button
               whileTap={{ scale: 0.95 }}
               type="button"
@@ -87,47 +87,50 @@ export function Header({
               aria-label={isDark ? 'লাইট (হোয়াইট) মোডে পরিবর্তন করুন' : 'ডার্ক মোডে পরিবর্তন করুন'}
               aria-pressed={isDark}
               title={isDark ? 'লাইট মোড চালু করুন' : 'ডার্ক মোড চালু করুন'}
-              className="min-h-[38px] px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#192828] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#213333] transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className="min-w-[38px] min-h-[38px] px-2.5 lg:px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#192828] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#213333] transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
             >
               {isDark ? (
                 <>
                   <Sun className="w-4 h-4 text-amber-300 shrink-0" />
-                  <span>লাইট</span>
+                  <span className="hidden lg:inline">লাইট</span>
                 </>
               ) : (
                 <>
                   <Moon className="w-4 h-4 text-teal-700 shrink-0" />
-                  <span>ডার্ক</span>
+                  <span className="hidden lg:inline">ডার্ক</span>
                 </>
               )}
             </motion.button>
 
-            <PWAInstallButton />
+            <PWAInstallButton responsiveLabel />
 
             <motion.button
               whileTap={{ scale: 0.97 }}
               type="button"
               onClick={onOpenBrandKit}
-              className="px-3.5 lg:px-4 py-2 text-sm font-medium text-white bg-teal-700 rounded-lg hover:bg-teal-800 dark:hover:bg-teal-500 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className="min-h-[38px] px-3 lg:px-4 py-2 text-xs lg:text-sm font-medium text-white bg-teal-700 rounded-lg hover:bg-teal-800 dark:hover:bg-teal-500 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
             >
-              {hasBrandSetup ? 'কাস্টম নাম ও লোগো' : 'নাম ও লোগো যোগ করুন'}
+              <span className="lg:hidden">নাম ও লোগো</span>
+              <span className="hidden lg:inline">
+                {hasBrandSetup ? 'কাস্টম নাম ও লোগো' : 'নাম ও লোগো যোগ করুন'}
+              </span>
             </motion.button>
           </div>
         </div>
       </header>
 
       {/* মোবাইল স্থির (Fixed) হেডার */}
-      <header className="fixed top-0 left-0 right-0 z-40 md:hidden bg-white/92 dark:bg-[#111B1B]/92 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800/90 px-3.5 sm:px-4 h-14 flex items-center justify-between gap-2 shadow-[0_1px_10px_rgba(18,27,27,0.04)] dark:shadow-[0_1px_14px_rgba(0,0,0,0.38)] transition-colors duration-200">
+      <header className="fixed top-0 left-0 right-0 z-40 md:hidden bg-white/92 dark:bg-[#111B1B]/92 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800/90 px-2.5 min-[390px]:px-3.5 sm:px-4 h-14 flex items-center justify-between gap-1.5 min-[390px]:gap-2 shadow-[0_1px_10px_rgba(18,27,27,0.04)] dark:shadow-[0_1px_14px_rgba(0,0,0,0.38)] transition-colors duration-200">
         <button
           type="button"
           onClick={() => onSelectTab('captions')}
           aria-label="Ilhamify ইলহামিফাই"
-          className="flex items-center shrink-0"
+          className="flex items-center shrink-0 min-w-0"
         >
           <img
             src={`${import.meta.env.BASE_URL}logo.png`}
             alt="Ilhamify ইলহামিফাই"
-            className="h-7 sm:h-8 w-auto object-contain transition-[filter] duration-200 dark:brightness-[1.85] dark:saturate-[0.7]"
+            className="h-6 min-[390px]:h-7 sm:h-8 w-auto object-contain transition-[filter] duration-200 dark:brightness-[1.85] dark:saturate-[0.7]"
           />
           <span className="sr-only">Ilhamify ইলহামিফাই</span>
         </button>
@@ -139,7 +142,7 @@ export function Header({
             onClick={onToggleTheme}
             aria-label={isDark ? 'লাইট (হোয়াইট) মোডে পরিবর্তন করুন' : 'ডার্ক মোডে পরিবর্তন করুন'}
             aria-pressed={isDark}
-            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#192828] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#213333] transition-colors shrink-0"
+            className="min-w-[38px] min-h-[38px] min-[390px]:min-w-[40px] min-[390px]:min-h-[40px] flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#192828] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#213333] transition-colors shrink-0"
           >
             {isDark ? (
               <Sun className="w-4 h-4 text-amber-300" />
@@ -154,7 +157,7 @@ export function Header({
             whileTap={{ scale: 0.96 }}
             type="button"
             onClick={onOpenBrandKit}
-            className="px-3 sm:px-3.5 py-2 min-h-[40px] text-xs font-semibold text-teal-800 dark:text-teal-100 bg-teal-50 dark:bg-teal-900/55 border border-teal-200 dark:border-teal-700/70 rounded-lg whitespace-nowrap shrink-0"
+            className="px-2.5 min-[390px]:px-3 sm:px-3.5 py-2 min-h-[38px] min-[390px]:min-h-[40px] text-[11px] min-[390px]:text-xs font-semibold text-teal-800 dark:text-teal-100 bg-teal-50 dark:bg-teal-900/55 border border-teal-200 dark:border-teal-700/70 rounded-lg whitespace-nowrap shrink-0"
           >
             <span className="hidden sm:inline">কাস্টম </span>নাম ও লোগো
           </motion.button>
@@ -171,7 +174,7 @@ export function Header({
             whileTap={{ scale: 0.94 }}
             type="button"
             onClick={() => onSelectTab('captions')}
-            className={`relative flex flex-col items-center justify-center gap-1 min-h-[44px] transition-colors ${
+            className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[44px] px-1 min-w-0 transition-colors ${
               activeTab === 'captions'
                 ? 'text-teal-700 dark:text-teal-300'
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
@@ -184,8 +187,8 @@ export function Header({
                 className="absolute top-0 w-10 h-0.5 bg-teal-700 dark:bg-teal-400 rounded-full"
               />
             )}
-            <Sparkles className="w-5 h-5" strokeWidth={activeTab === 'captions' ? 2.25 : 1.75} />
-            <span className="text-[11px] font-medium tracking-tight whitespace-nowrap">
+            <Sparkles className="w-5 h-5 shrink-0" strokeWidth={activeTab === 'captions' ? 2.25 : 1.75} />
+            <span className="text-[10.5px] min-[390px]:text-[11px] font-medium leading-tight tracking-tight text-center max-w-full truncate">
               ক্যাপশন জেনারেটর
             </span>
           </motion.button>
@@ -194,7 +197,7 @@ export function Header({
             whileTap={{ scale: 0.94 }}
             type="button"
             onClick={() => onSelectTab('card')}
-            className={`relative flex flex-col items-center justify-center gap-1 min-h-[44px] transition-colors ${
+            className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[44px] px-1 min-w-0 transition-colors ${
               activeTab === 'card'
                 ? 'text-teal-700 dark:text-teal-300'
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
@@ -207,8 +210,8 @@ export function Header({
                 className="absolute top-0 w-10 h-0.5 bg-teal-700 dark:bg-teal-400 rounded-full"
               />
             )}
-            <ImageIcon className="w-5 h-5" strokeWidth={activeTab === 'card' ? 2.25 : 1.75} />
-            <span className="text-[11px] font-medium tracking-tight whitespace-nowrap">
+            <ImageIcon className="w-5 h-5 shrink-0" strokeWidth={activeTab === 'card' ? 2.25 : 1.75} />
+            <span className="text-[10.5px] min-[390px]:text-[11px] font-medium leading-tight tracking-tight text-center max-w-full truncate">
               কার্ড মেকার
             </span>
           </motion.button>
@@ -217,7 +220,7 @@ export function Header({
             whileTap={{ scale: 0.94 }}
             type="button"
             onClick={() => onSelectTab('reel')}
-            className={`relative flex flex-col items-center justify-center gap-1 min-h-[44px] transition-colors ${
+            className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[44px] px-1 min-w-0 transition-colors ${
               activeTab === 'reel'
                 ? 'text-teal-700 dark:text-teal-300'
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
@@ -230,8 +233,8 @@ export function Header({
                 className="absolute top-0 w-10 h-0.5 bg-teal-700 dark:bg-teal-400 rounded-full"
               />
             )}
-            <Clapperboard className="w-5 h-5" strokeWidth={activeTab === 'reel' ? 2.25 : 1.75} />
-            <span className="text-[11px] font-medium tracking-tight whitespace-nowrap">
+            <Clapperboard className="w-5 h-5 shrink-0" strokeWidth={activeTab === 'reel' ? 2.25 : 1.75} />
+            <span className="text-[10.5px] min-[390px]:text-[11px] font-medium leading-tight tracking-tight text-center max-w-full truncate">
               রিল মেকার
             </span>
           </motion.button>
