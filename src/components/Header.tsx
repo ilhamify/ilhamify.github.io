@@ -852,19 +852,19 @@ export function Header({
       <nav
         aria-label="মোবাইল নেভিগেশন"
         aria-hidden={hideBottomNavForKeyboard}
-        className={`md:hidden fixed bottom-0 left-0 right-0 z-40 bg-bottom-nav/96 backdrop-blur-md border-t border-line pb-safe surface-bottom-nav-shadow transition-all duration-200 ${
+        className={`md:hidden fixed bottom-0 left-0 right-0 z-40 bg-bottom-nav/96 backdrop-blur-md border-t border-line pb-[env(safe-area-inset-bottom)] overflow-x-clip surface-bottom-nav-shadow transition-all duration-200 ${
           hideBottomNavForKeyboard
             ? 'translate-y-full opacity-0 pointer-events-none'
             : 'translate-y-0 opacity-100'
         }`}
       >
-        <div className="grid grid-cols-[1fr_1fr_68px_1fr_1fr] items-center h-16 px-1">
+        <div className="grid grid-cols-[1fr_1fr_68px_1fr_1fr] items-end h-16 px-1.5">
           <motion.button
             whileTap={{ scale: 0.94 }}
             type="button"
             onClick={() => handleSelectAndClose(() => onSelectTab('captions'))}
             aria-label="ক্যাপশন জেনারেটর"
-            className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] px-1 min-w-0 transition-colors cursor-pointer ${
+            className={`relative h-full flex flex-col items-center justify-end gap-1 pb-2 pt-2 min-h-[48px] px-1 min-w-0 transition-colors cursor-pointer ${
               activeTab === 'captions'
                 ? 'text-brand-text font-semibold'
                 : 'text-ink-muted hover:text-ink'
@@ -874,14 +874,14 @@ export function Header({
               <motion.span
                 layoutId="mobile-nav-indicator"
                 transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                className="absolute top-0 w-9 h-0.5 bg-brand rounded-full"
+                className="absolute top-0 left-1/2 -translate-x-1/2 w-9 h-0.5 bg-brand rounded-full"
               />
             )}
             <Sparkles
               className="w-5 h-5 shrink-0"
               strokeWidth={activeTab === 'captions' ? 2.25 : 1.75}
             />
-            <span className="text-[11px] font-medium leading-tight tracking-tight text-center whitespace-nowrap">
+            <span className="text-[11px] font-medium leading-none tracking-tight text-center whitespace-nowrap">
               ক্যাপশন
             </span>
           </motion.button>
@@ -891,7 +891,7 @@ export function Header({
             type="button"
             onClick={() => handleSelectAndClose(() => onSelectTab('card'))}
             aria-label="কার্ড মেকার"
-            className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] px-1 min-w-0 transition-colors cursor-pointer ${
+            className={`relative h-full flex flex-col items-center justify-end gap-1 pb-2 pt-2 min-h-[48px] px-1 min-w-0 transition-colors cursor-pointer ${
               activeTab === 'card'
                 ? 'text-brand-text font-semibold'
                 : 'text-ink-muted hover:text-ink'
@@ -901,20 +901,20 @@ export function Header({
               <motion.span
                 layoutId="mobile-nav-indicator"
                 transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                className="absolute top-0 w-9 h-0.5 bg-brand rounded-full"
+                className="absolute top-0 left-1/2 -translate-x-1/2 w-9 h-0.5 bg-brand rounded-full"
               />
             )}
             <ImageIcon
               className="w-5 h-5 shrink-0"
               strokeWidth={activeTab === 'card' ? 2.25 : 1.75}
             />
-            <span className="text-[11px] font-medium leading-tight tracking-tight text-center whitespace-nowrap">
+            <span className="text-[11px] font-medium leading-none tracking-tight text-center whitespace-nowrap">
               কার্ড
             </span>
           </motion.button>
 
-          {/* মাঝের প্রমিনেন্ট অ্যাকশন বাটন (+) */}
-          <div className="flex items-center justify-center h-full">
+          {/* মাঝের প্রমিনেন্ট অ্যাকশন বাটন (+) — কোনো ওভারল্যাপ ছাড়াই উঁচুতে অবস্থান করে */}
+          <div className="relative flex items-end justify-center h-full pb-2">
             <motion.button
               whileTap={{ scale: 0.92 }}
               type="button"
@@ -926,7 +926,7 @@ export function Header({
               aria-label={quickMenuOpen ? 'কুইক মেনু বন্ধ করুন' : 'নতুন তৈরি করুন'}
               aria-expanded={quickMenuOpen}
               aria-controls="quick-create-menu"
-              className="w-[52px] h-[52px] -mt-6 rounded-full bg-brand hover:bg-brand-hover text-white ring-4 ring-bottom-nav shadow-[0_6px_18px_rgba(53,79,79,0.34)] dark:shadow-[0_6px_20px_rgba(0,0,0,0.55)] flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="absolute -top-5 left-1/2 -translate-x-1/2 w-[52px] h-[52px] rounded-full bg-brand hover:bg-brand-hover text-white ring-4 ring-bottom-nav shadow-[0_6px_18px_rgba(53,79,79,0.34)] dark:shadow-[0_6px_20px_rgba(0,0,0,0.55)] flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               <Plus
                 className={`w-6 h-6 transition-transform duration-200 ${
@@ -942,7 +942,7 @@ export function Header({
             type="button"
             onClick={() => handleSelectAndClose(() => onSelectTab('reel'))}
             aria-label="রিল মেকার"
-            className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] px-1 min-w-0 transition-colors cursor-pointer ${
+            className={`relative h-full flex flex-col items-center justify-end gap-1 pb-2 pt-2 min-h-[48px] px-1 min-w-0 transition-colors cursor-pointer ${
               activeTab === 'reel'
                 ? 'text-brand-text font-semibold'
                 : 'text-ink-muted hover:text-ink'
@@ -952,14 +952,14 @@ export function Header({
               <motion.span
                 layoutId="mobile-nav-indicator"
                 transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                className="absolute top-0 w-9 h-0.5 bg-brand rounded-full"
+                className="absolute top-0 left-1/2 -translate-x-1/2 w-9 h-0.5 bg-brand rounded-full"
               />
             )}
             <Clapperboard
               className="w-5 h-5 shrink-0"
               strokeWidth={activeTab === 'reel' ? 2.25 : 1.75}
             />
-            <span className="text-[11px] font-medium leading-tight tracking-tight text-center whitespace-nowrap">
+            <span className="text-[11px] font-medium leading-none tracking-tight text-center whitespace-nowrap">
               রিল
             </span>
           </motion.button>
@@ -969,12 +969,12 @@ export function Header({
             type="button"
             onClick={() => handleSelectAndClose(onOpenBrandKit)}
             aria-label="কাস্টম নাম ও লোগো"
-            className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] px-1 min-w-0 transition-colors cursor-pointer ${
+            className={`relative h-full flex flex-col items-center justify-end gap-1 pb-2 pt-2 min-h-[48px] px-1 min-w-0 transition-colors cursor-pointer ${
               hasBrandSetup ? 'text-brand-text' : 'text-ink-muted hover:text-ink'
             }`}
           >
             <Stamp className="w-5 h-5 shrink-0" strokeWidth={hasBrandSetup ? 2.15 : 1.75} />
-            <span className="text-[11px] font-medium leading-tight tracking-tight text-center whitespace-nowrap">
+            <span className="text-[11px] font-medium leading-none tracking-tight text-center whitespace-nowrap">
               ব্র্যান্ড
             </span>
           </motion.button>
