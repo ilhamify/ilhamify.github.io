@@ -15,13 +15,13 @@ const CREATOR_FACEBOOK_URL = 'https://www.facebook.com/pixelmbt';
 const ILHAMIFY_FACEBOOK_PAGE_URL = 'https://www.facebook.com/Ilhamify.com.bd';
 
 export function SiteFooter() {
-  const { count, status, isOwnerExcluded } = useVisitorCount();
+  const { count, status } = useVisitorCount();
 
   return (
     <footer className="relative z-10 mt-4 border-t border-line bg-card pb-5 md:pb-6 md:pr-32 lg:pr-6 pt-4 md:pt-5 overflow-x-hidden transition-colors duration-200">
       <ScrollReveal>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-3.5">
-          {/* উপরের লাইন: একক ব্র্যান্ড লোগো মার্ক ও এক-লাইনে সেন্টার্ড পেজ ভিউ পিল */}
+          {/* উপরের লাইন: একক ব্র্যান্ড লোগো মার্ক ও এক-লাইনে সেন্টার্ড লাইভ ভিজিটর পিল */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-muted min-w-0">
               <img
@@ -38,61 +38,38 @@ export function SiteFooter() {
               </span>
             </div>
 
-            <div className="flex flex-col items-start sm:items-end gap-1 min-w-0">
-              <div
-                aria-live="polite"
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-soft border border-brand-border text-xs text-brand-text leading-none whitespace-nowrap overflow-hidden shrink-0"
-              >
-                <span className="relative inline-flex items-center justify-center h-2 w-2 shrink-0">
-                  {status === 'loading' ? (
-                    <span className="h-2 w-2 rounded-full bg-teal-400 animate-pulse" />
-                  ) : status === 'ready' ? (
-                    <>
-                      <span className="animate-ping absolute inset-0 rounded-full bg-teal-600 dark:bg-teal-300 opacity-55" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-teal-700 dark:bg-teal-400" />
-                    </>
-                  ) : (
-                    <span className="h-2 w-2 rounded-full bg-slate-400 dark:bg-slate-500" />
-                  )}
-                </span>
-                <Eye className="w-3.5 h-3.5 text-brand-text shrink-0" aria-hidden="true" />
+            <div
+              aria-live="polite"
+              className="inline-flex items-center gap-2 self-start sm:self-auto px-3.5 py-1.5 rounded-full bg-brand-soft border border-brand-border text-xs text-brand-text leading-none whitespace-nowrap overflow-hidden shrink-0"
+            >
+              <span className="relative inline-flex items-center justify-center h-2 w-2 shrink-0">
                 {status === 'loading' ? (
-                  <span className="text-ink-secondary">পেজ ভিউ গণনা হচ্ছে...</span>
-                ) : status === 'ready' && count !== null ? (
-                  <span className="font-medium tabular-nums inline-flex items-center gap-1">
-                    <span>পেজ ভিউ:</span>
-                    <strong className="font-semibold text-ink">
-                      {toBanglaNumber(count)}
-                    </strong>
-                  </span>
-                ) : (
-                  <span className="text-ink-secondary">
-                    পেজ ভিউ তথ্য এই মুহূর্তে অনুপলব্ধ
-                  </span>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-ink-muted leading-snug">
-                {isOwnerExcluded && (
+                  <span className="h-2 w-2 rounded-full bg-teal-400 animate-pulse" />
+                ) : status === 'ready' ? (
                   <>
-                    <span className="text-brand-text font-medium">
-                      শুধু আপনার ডিভাইস বাদ আছে
-                    </span>
-                    <span aria-hidden="true">·</span>
+                    <span className="animate-ping absolute inset-0 rounded-full bg-teal-600 dark:bg-teal-300 opacity-55" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-teal-700 dark:bg-teal-400" />
                   </>
+                ) : (
+                  <span className="h-2 w-2 rounded-full bg-slate-400 dark:bg-slate-500" />
                 )}
-                <span>দৈনিক ব্রাউজার-ডিডুপ কাউন্টার</span>
-                <span aria-hidden="true">·</span>
-                <a
-                  href="https://analytics.google.com/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="বিস্তারিত রিয়েল-টাইম ও ইউনিক ভিজিটর বিশ্লেষণের জন্য Google Analytics (GA4)"
-                  className="hover:text-brand-text underline decoration-dotted underline-offset-2 transition-colors"
-                >
-                  GA4 রিপোর্ট
-                </a>
-              </div>
+              </span>
+              <Eye className="w-3.5 h-3.5 text-brand-text shrink-0" aria-hidden="true" />
+              {status === 'loading' ? (
+                <span className="text-ink-secondary">ভিজিটর গণনা হচ্ছে...</span>
+              ) : status === 'ready' && count !== null ? (
+                <span className="font-medium tabular-nums inline-flex items-center gap-1">
+                  <span>মোট ভিজিটর:</span>
+                  <strong className="font-semibold text-ink">
+                    {toBanglaNumber(count)}
+                  </strong>
+                  <span>জন</span>
+                </span>
+              ) : (
+                <span className="text-ink-secondary">
+                  ভিজিটর তথ্য এই মুহূর্তে অনুপলব্ধ
+                </span>
+              )}
             </div>
           </div>
 
