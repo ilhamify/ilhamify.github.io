@@ -1,6 +1,11 @@
 import { Trash2, Upload, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  OWNER_EXCLUDE_STORAGE_KEY,
+  readOwnerExcludedFlag,
+  writeOwnerExcludedFlag,
+} from '../hooks/useVisitorCount';
 import { BrandKitState, WatermarkPosition } from '../types/studio';
 import { toBanglaNumber } from '../utils/banglaDigits';
 
@@ -30,6 +35,28 @@ export function BrandKitDrawer({
 }: BrandKitDrawerProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [ownerExcluded, setOwnerExcluded] = useState<boolean>(() =>
+    readOwnerExcludedFlag()
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    setOwnerExcluded(readOwnerExcludedFlag());
+
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === OWNER_EXCLUDE_STORAGE_KEY) {
+        setOwnerExcluded(e.newValue === '1');
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [open]);
+
+  const handleToggleOwnerExclude = () => {
+    const next = !ownerExcluded;
+    writeOwnerExcludedFlag(next);
+    setOwnerExcluded(next);
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setUploadError(null);
@@ -361,6 +388,38 @@ export function BrandKitDrawer({
                   className="w-full accent-brand cursor-pointer"
                 />
               </div>
+            </div>
+          </section>
+
+          <hr className="border-line" />
+
+          {/* নিজের ডিভাইস ভিজিটর/পেজ ভিউ কাউন্টার থেকে বাদ রাখার সেটিংস */}
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h3 className="text-sm font-semibold text-ink">
+                  নিজের ডিভাইস কাউন্টার থেকে বাদ দিন
+                </h3>
+                <p className="text-xs text-ink-muted leading-relaxed mt-0.5">
+                  চালু থাকলে (অথবা URL-এ <span className="font-medium text-brand-text">#owner</span> ব্যবহার করলে) এই ব্রাউজারে পেজ ভিউ যোগ হবে না
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={ownerExcluded}
+                aria-label="নিজের ডিভাইস পেজ ভিউ কাউন্টার থেকে বাদ দিন"
+                onClick={handleToggleOwnerExclude}
+                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                  ownerExcluded ? 'bg-brand' : 'bg-line-strong'
+                }`}
+              >
+                <span
+                  className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
+                    ownerExcluded ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
             </div>
           </section>
         </div>
