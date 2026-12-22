@@ -1,4 +1,5 @@
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { Check } from 'lucide-react';
 import {
   startTransition,
   useCallback,
@@ -88,9 +89,26 @@ export default function App() {
   const [activeAttribution, setActiveAttribution] = useState<string>(
     CAPTIONS_LIBRARY[0].attribution
   );
+  const [activeCategory, setActiveCategory] = useState<CaptionCategory | null>(
+    CAPTIONS_LIBRARY[0].category
+  );
+  const [activeSubTopic, setActiveSubTopic] = useState<Exclude<CaptionSubTopic, 'all'> | null>(
+    CAPTIONS_LIBRARY[0].subTopic
+  );
+  const [customHashtags, setCustomHashtags] = useState<string>('');
+  const [hashtagToast, setHashtagToast] = useState<string | null>(null);
+  const hashtagToastTimerRef = useRef<number | null>(null);
   const [brandDrawerOpen, setBrandDrawerOpen] = useState<boolean>(false);
   const [welcomeOpen, setWelcomeOpen] = useState<boolean>(() => !isInApp);
   const [welcomeContext, setWelcomeContext] = useState<'startup' | 'download'>('startup');
+
+  useEffect(() => {
+    return () => {
+      if (hashtagToastTimerRef.current !== null) {
+        window.clearTimeout(hashtagToastTimerRef.current);
+      }
+    };
+  }, []);
 
   // হেডার ও ক্যাপশন জেনারেটরের জন্য একক ফিল্টার ও ডিবাউন্সড সার্চ স্টেট
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
@@ -320,10 +338,35 @@ export default function App() {
     mainScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const handleChangeActiveMeta = useCallback(
+    (
+      category: CaptionCategory | null,
+      nextSubTopic: Exclude<CaptionSubTopic, 'all'> | null
+    ) => {
+      setActiveCategory(category);
+      setActiveSubTopic(nextSubTopic);
+    },
+    []
+  );
+
+  const handleHashtagsCopied = useCallback((tagsText: string) => {
+    setHashtagToast(tagsText);
+    if (hashtagToastTimerRef.current !== null) {
+      window.clearTimeout(hashtagToastTimerRef.current);
+    }
+    hashtagToastTimerRef.current = window.setTimeout(() => {
+      setHashtagToast(null);
+    }, 2400);
+  }, []);
+
   const handleSendToCard = useCallback(
-    (caption: string, attribution: string) => {
+    (caption: string, attribution: string, item?: CaptionItem) => {
       setActiveCaption(caption);
       setActiveAttribution(attribution);
+      if (item) {
+        setActiveCategory(item.category);
+        setActiveSubTopic(item.subTopic);
+      }
       setActiveTab('card');
       scrollSheetToTop();
     },
@@ -331,9 +374,13 @@ export default function App() {
   );
 
   const handleSendToReel = useCallback(
-    (caption: string, attribution: string) => {
+    (caption: string, attribution: string, item?: CaptionItem) => {
       setActiveCaption(caption);
       setActiveAttribution(attribution);
+      if (item) {
+        setActiveCategory(item.category);
+        setActiveSubTopic(item.subTopic);
+      }
       setActiveTab('reel');
       scrollSheetToTop();
     },
@@ -428,8 +475,14 @@ export default function App() {
                     <CaptionGeneratorView
                       activeCaption={activeCaption}
                       activeAttribution={activeAttribution}
+                      activeCategory={activeCategory}
+                      activeSubTopic={activeSubTopic}
+                      customHashtags={customHashtags}
                       onChangeCaption={setActiveCaption}
                       onChangeAttribution={setActiveAttribution}
+                      onChangeActiveMeta={handleChangeActiveMeta}
+                      onChangeCustomHashtags={setCustomHashtags}
+                      onHashtagsCopied={handleHashtagsCopied}
                       onSendToCard={handleSendToCard}
                       onSendToReel={handleSendToReel}
                       occasionFilter={activeOccasionFilter}
@@ -465,6 +518,10 @@ export default function App() {
                     <CardStudioView
                       caption={activeCaption}
                       attribution={activeAttribution}
+                      category={activeCategory}
+                      subTopic={activeSubTopic}
+                      customHashtags={customHashtags}
+                      onHashtagsCopied={handleHashtagsCopied}
                       onChangeCaption={setActiveCaption}
                       onChangeAttribution={setActiveAttribution}
                       brandKit={brandKit}
@@ -490,6 +547,10 @@ export default function App() {
                     <ReelMakerView
                       caption={activeCaption}
                       attribution={activeAttribution}
+                      category={activeCategory}
+                      subTopic={activeSubTopic}
+                      customHashtags={customHashtags}
+                      onHashtagsCopied={handleHashtagsCopied}
                       onChangeCaption={setActiveCaption}
                       onChangeAttribution={setActiveAttribution}
                       brandKit={brandKit}
@@ -505,6 +566,28 @@ export default function App() {
             </main>
           </div>
         </div>
+
+        <AnimatePresence>
+          {hashtagToast && (
+            <motion.div
+              role="status"
+              aria-live="polite"
+              initial={{ opacity: 0, y: 12, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.96 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-max max-w-[calc(100vw-2rem)] px-4 py-2.5 rounded-2xl bg-brand-deep text-white border border-white/15 shadow-[0_10px_28px_rgba(26,40,40,0.28)] dark:bg-card dark:text-ink dark:border-brand/50 pointer-events-none"
+            >
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold">
+                <Check className="w-4 h-4 text-emerald-300 dark:text-emerald-400 shrink-0" />
+                <span>হ্যাশট্যাগ কপি হয়েছে</span>
+              </div>
+              <p className="text-[11px] text-white/80 dark:text-ink-muted truncate mt-0.5 max-w-[calc(100vw-4rem)] sm:max-w-md">
+                {hashtagToast}
+              </p>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <OfflineIndicator />
 

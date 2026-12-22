@@ -6,6 +6,7 @@ import {
   Check,
   Clapperboard,
   Download,
+  Hash,
   Stamp,
   Type,
 } from 'lucide-react';
@@ -14,10 +15,13 @@ import { useLoadedImage } from '../hooks/useLoadedImage';
 import {
   BackgroundTheme,
   BrandKitState,
+  CaptionCategory,
+  CaptionSubTopic,
   CardSettings,
 } from '../types/studio';
 import { toBanglaNumber } from '../utils/banglaDigits';
 import { renderQuoteCard } from '../utils/canvasRenderer';
+import { copyTextToClipboard, formatCaptionHashtags } from '../utils/hashtags';
 import { getCachedVisualSceneEngine, loadVisualSceneEngine } from '../utils/sceneLoader';
 import { ScrollReveal } from './ScrollReveal';
 import { ThemeSelectorGrid } from './ThemeSelectorGrid';
@@ -25,6 +29,10 @@ import { ThemeSelectorGrid } from './ThemeSelectorGrid';
 interface CardStudioViewProps {
   caption: string;
   attribution: string;
+  category?: CaptionCategory | null;
+  subTopic?: Exclude<CaptionSubTopic, 'all'> | null;
+  customHashtags?: string;
+  onHashtagsCopied?: (tagsText: string) => void;
   onChangeCaption: (text: string) => void;
   onChangeAttribution: (text: string) => void;
   brandKit: BrandKitState;
@@ -37,6 +45,10 @@ interface CardStudioViewProps {
 export function CardStudioView({
   caption,
   attribution,
+  category,
+  subTopic,
+  customHashtags,
+  onHashtagsCopied,
   onChangeCaption,
   onChangeAttribution,
   brandKit,
@@ -241,6 +253,37 @@ export function CardStudioView({
     }, 'image/png');
   };
 
+  const [hashtagsCopied, setHashtagsCopied] = useState(false);
+  const hashtagTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (hashtagTimerRef.current !== null) {
+        window.clearTimeout(hashtagTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyHashtags = async () => {
+    if (!caption.trim()) return;
+    const tagsText = formatCaptionHashtags({
+      text: caption,
+      attribution,
+      category,
+      subTopic,
+      customHashtags,
+    });
+    await copyTextToClipboard(tagsText);
+    setHashtagsCopied(true);
+    onHashtagsCopied?.(tagsText);
+    if (hashtagTimerRef.current !== null) {
+      window.clearTimeout(hashtagTimerRef.current);
+    }
+    hashtagTimerRef.current = window.setTimeout(() => {
+      setHashtagsCopied(false);
+    }, 2200);
+  };
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 md:py-8">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -276,28 +319,53 @@ export function CardStudioView({
               </div>
             </div>
 
-            <div className="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="mt-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <p className="text-xs text-ink-muted">
                 ঝকঝকে বাংলা টাইপোগ্রাফি ও স্বচ্ছ পিএনজি লোগোসহ হাই-রেজোলিউশন কার্ড ডাউনলোড হবে।
               </p>
-              <motion.button
-                whileTap={{ scale: 0.97 }}
-                type="button"
-                onClick={handleDownloadPng}
-                className="min-h-[46px] px-6 py-2.5 text-sm font-semibold text-white bg-brand rounded-xl hover:bg-brand-hover transition-colors flex items-center justify-center gap-2 shrink-0 whitespace-nowrap"
-              >
-                {downloaded ? (
-                  <>
-                    <Check className="w-4 h-4" />
-                    কার্ড ডাউনলোড হয়েছে
-                  </>
-                ) : (
-                  <>
-                    <Download className="w-4 h-4" />
-                    কার্ড ডাউনলোড করুন
-                  </>
-                )}
-              </motion.button>
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleCopyHashtags}
+                  disabled={!caption.trim()}
+                  aria-label="প্রাসঙ্গিক হ্যাশট্যাগ কপি করুন"
+                  className={`min-h-[46px] px-4 py-2.5 text-sm font-semibold rounded-xl border transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 ${
+                    hashtagsCopied
+                      ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
+                      : 'bg-card-alt text-ink-secondary border-line hover:bg-inset'
+                  }`}
+                >
+                  {hashtagsCopied ? (
+                    <>
+                      <Check className="w-4 h-4 shrink-0" />
+                      <span>হ্যাশট্যাগ কপি হয়েছে</span>
+                    </>
+                  ) : (
+                    <>
+                      <Hash className="w-4 h-4 shrink-0" />
+                      <span>হ্যাশট্যাগ</span>
+                    </>
+                  )}
+                </button>
+                <motion.button
+                  whileTap={{ scale: 0.97 }}
+                  type="button"
+                  onClick={handleDownloadPng}
+                  className="min-h-[46px] px-6 py-2.5 text-sm font-semibold text-white bg-brand rounded-xl hover:bg-brand-hover transition-colors flex items-center justify-center gap-2 shrink-0 whitespace-nowrap cursor-pointer"
+                >
+                  {downloaded ? (
+                    <>
+                      <Check className="w-4 h-4" />
+                      কার্ড ডাউনলোড হয়েছে
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-4 h-4" />
+                      কার্ড ডাউনলোড করুন
+                    </>
+                  )}
+                </motion.button>
+              </div>
             </div>
           </div>
           </ScrollReveal>

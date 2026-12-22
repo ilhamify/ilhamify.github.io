@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Clapperboard,
   Copy,
+  Hash,
   Image as ImageIcon,
   RefreshCw,
   SlidersHorizontal,
@@ -21,16 +22,29 @@ import {
 } from '../types/studio';
 import { toBanglaNumber } from '../utils/banglaDigits';
 import { DayOccasion } from '../utils/calendarDates';
+import {
+  copyTextToClipboard,
+  formatCaptionHashtags,
+} from '../utils/hashtags';
 import { CaptionCard } from './CaptionCard';
 import { ScrollReveal } from './ScrollReveal';
 
 interface CaptionGeneratorViewProps {
   activeCaption: string;
   activeAttribution: string;
+  activeCategory: CaptionCategory | null;
+  activeSubTopic: Exclude<CaptionSubTopic, 'all'> | null;
+  customHashtags: string;
   onChangeCaption: (text: string) => void;
   onChangeAttribution: (text: string) => void;
-  onSendToCard: (caption: string, attribution: string) => void;
-  onSendToReel: (caption: string, attribution: string) => void;
+  onChangeActiveMeta: (
+    category: CaptionCategory | null,
+    subTopic: Exclude<CaptionSubTopic, 'all'> | null
+  ) => void;
+  onChangeCustomHashtags: (value: string) => void;
+  onHashtagsCopied: (tagsText: string) => void;
+  onSendToCard: (caption: string, attribution: string, item?: CaptionItem) => void;
+  onSendToReel: (caption: string, attribution: string, item?: CaptionItem) => void;
   occasionFilter: DayOccasion | null;
   occasionTrigger: number;
   onClearOccasionFilter: () => void;
@@ -136,8 +150,14 @@ function pickOccasionCaptions(occasion: DayOccasion, count = 8): CaptionItem[] {
 export function CaptionGeneratorView({
   activeCaption,
   activeAttribution,
+  activeCategory,
+  activeSubTopic,
+  customHashtags,
   onChangeCaption,
   onChangeAttribution,
+  onChangeActiveMeta,
+  onChangeCustomHashtags,
+  onHashtagsCopied,
   onSendToCard,
   onSendToReel,
   occasionFilter,
@@ -163,10 +183,14 @@ export function CaptionGeneratorView({
   const [displayLimit, setDisplayLimit] = useState<number>(PAGE_SIZE);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copiedEditor, setCopiedEditor] = useState<boolean>(false);
+  const [copiedHashtagId, setCopiedHashtagId] = useState<string | null>(null);
+  const [copiedEditorHashtags, setCopiedEditorHashtags] = useState<boolean>(false);
   const [highlightedIds, setHighlightedIds] = useState<string[]>([]);
   const captionListTopRef = useRef<HTMLDivElement>(null);
   const highlightTimerRef = useRef<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+  const hashtagTimerRef = useRef<number | null>(null);
+  const editorHashtagTimerRef = useRef<number | null>(null);
   const prevTickRef = useRef<number>(filterSelectionTick);
 
   useEffect(() => {
@@ -176,6 +200,12 @@ export function CaptionGeneratorView({
       }
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
+      }
+      if (hashtagTimerRef.current !== null) {
+        window.clearTimeout(hashtagTimerRef.current);
+      }
+      if (editorHashtagTimerRef.current !== null) {
+        window.clearTimeout(editorHashtagTimerRef.current);
       }
     };
   }, []);
@@ -321,18 +351,7 @@ export function CaptionGeneratorView({
   };
 
   const handleCopyText = useCallback(async (text: string, id: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const area = document.createElement('textarea');
-      area.value = text;
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
-      document.body.appendChild(area);
-      area.select();
-      document.execCommand('copy');
-      document.body.removeChild(area);
-    }
+    await copyTextToClipboard(text);
     setCopiedId(id);
     if (copyTimerRef.current !== null) {
       window.clearTimeout(copyTimerRef.current);
@@ -342,12 +361,35 @@ export function CaptionGeneratorView({
     }, 2000);
   }, []);
 
-  const handleEditCaption = useCallback(
-    (text: string, attribution: string) => {
-      onChangeCaption(text);
-      onChangeAttribution(attribution);
+  const handleCopyCardHashtags = useCallback(
+    async (item: CaptionItem) => {
+      const tagsText = formatCaptionHashtags({
+        text: item.text,
+        attribution: item.attribution,
+        category: item.category,
+        subTopic: item.subTopic,
+        customHashtags,
+      });
+      await copyTextToClipboard(tagsText);
+      setCopiedHashtagId(item.id);
+      onHashtagsCopied(tagsText);
+      if (hashtagTimerRef.current !== null) {
+        window.clearTimeout(hashtagTimerRef.current);
+      }
+      hashtagTimerRef.current = window.setTimeout(() => {
+        setCopiedHashtagId((curr) => (curr === item.id ? null : curr));
+      }, 2200);
     },
-    [onChangeCaption, onChangeAttribution]
+    [customHashtags, onHashtagsCopied]
+  );
+
+  const handleEditCaption = useCallback(
+    (item: CaptionItem) => {
+      onChangeCaption(item.text);
+      onChangeAttribution(item.attribution);
+      onChangeActiveMeta(item.category, item.subTopic);
+    },
+    [onChangeCaption, onChangeAttribution, onChangeActiveMeta]
   );
 
   const handleCopyEditor = async () => {
@@ -355,13 +397,41 @@ export function CaptionGeneratorView({
       ? `${activeCaption.trim()}\n— ${activeAttribution.trim()}`
       : activeCaption.trim();
     if (!combined) return;
-    try {
-      await navigator.clipboard.writeText(combined);
-    } catch {
-      // ফলের ব্যাকআপ এড়িয়ে যাওয়া হয়েছে
-    }
+    await copyTextToClipboard(combined);
     setCopiedEditor(true);
     setTimeout(() => setCopiedEditor(false), 2000);
+  };
+
+  const handleCopyEditorHashtags = async () => {
+    if (!trimmedActiveCaption) return;
+    const resolvedCategory =
+      matchingLibraryItem?.category ??
+      matchingCustomItem?.category ??
+      activeCategory ??
+      (categoryFilter === 'islamic' || categoryFilter === 'motivational'
+        ? categoryFilter
+        : null);
+    const resolvedSubTopic =
+      matchingLibraryItem?.subTopic ??
+      matchingCustomItem?.subTopic ??
+      activeSubTopic ??
+      (subTopic !== 'all' ? subTopic : null);
+    const tagsText = formatCaptionHashtags({
+      text: trimmedActiveCaption,
+      attribution: activeAttribution,
+      category: resolvedCategory,
+      subTopic: resolvedSubTopic,
+      customHashtags,
+    });
+    await copyTextToClipboard(tagsText);
+    setCopiedEditorHashtags(true);
+    onHashtagsCopied(tagsText);
+    if (editorHashtagTimerRef.current !== null) {
+      window.clearTimeout(editorHashtagTimerRef.current);
+    }
+    editorHashtagTimerRef.current = window.setTimeout(() => {
+      setCopiedEditorHashtags(false);
+    }, 2200);
   };
 
   const hasAnyFilter =
@@ -529,10 +599,12 @@ export function CaptionGeneratorView({
                     key={item.id}
                     item={item}
                     isCopied={copiedId === item.id}
+                    isHashtagCopied={copiedHashtagId === item.id}
                     isSelected={trimmedActiveCaption === item.text.trim()}
                     isNewlyGenerated={highlightedIdSet.has(item.id)}
                     starred={isFavorite(item.id)}
                     onCopy={handleCopyText}
+                    onCopyHashtags={handleCopyCardHashtags}
                     onToggleFavorite={toggleFavoriteId}
                     onEdit={handleEditCaption}
                     onSendToCard={onSendToCard}
@@ -661,15 +733,31 @@ export function CaptionGeneratorView({
                     className="w-full h-11 px-3.5 text-sm text-ink placeholder:text-ink-muted bg-inset border border-line rounded-xl focus:outline-none focus:bg-card focus:border-brand"
                   />
                 </div>
+                <div>
+                  <label
+                    htmlFor="custom-hashtags-input"
+                    className="block text-xs font-medium text-ink-secondary mb-1.5"
+                  >
+                    কাস্টম হ্যাশট্যাগ (ঐচ্ছিক)
+                  </label>
+                  <input
+                    id="custom-hashtags-input"
+                    type="text"
+                    value={customHashtags}
+                    onChange={(e) => onChangeCustomHashtags(e.target.value)}
+                    placeholder="যেমন: #শুক্রবার #মনশান্তি (ফাঁকা রাখলে স্বয়ংক্রিয়)"
+                    className="w-full h-10 px-3.5 text-sm text-ink placeholder:text-ink-muted bg-inset border border-line rounded-xl focus:outline-none focus:bg-card focus:border-brand"
+                  />
+                </div>
               </div>
 
               <div className="pt-2 space-y-2.5">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={handleCopyEditor}
                     disabled={!trimmedActiveCaption}
-                    className={`flex-1 min-w-[108px] min-h-[44px] px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium rounded-xl border transition-colors flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer ${
+                    className={`min-h-[44px] px-3 sm:px-3.5 py-2.5 sm:flex-1 text-xs sm:text-sm font-medium rounded-xl border transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
                       copiedEditor
                         ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
                         : 'bg-card-alt text-ink-secondary border-line hover:bg-inset disabled:opacity-50'
@@ -684,6 +772,30 @@ export function CaptionGeneratorView({
                       <>
                         <Copy className="w-4 h-4 shrink-0" />
                         কপি করুন
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCopyEditorHashtags}
+                    disabled={!trimmedActiveCaption}
+                    aria-label="প্রাসঙ্গিক হ্যাশট্যাগ কপি করুন"
+                    className={`min-h-[44px] px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-medium rounded-xl border transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 ${
+                      copiedEditorHashtags
+                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
+                        : 'bg-card-alt text-ink-secondary border-line hover:bg-inset'
+                    }`}
+                  >
+                    {copiedEditorHashtags ? (
+                      <>
+                        <Check className="w-4 h-4 shrink-0" />
+                        <span>কপি হয়েছে</span>
+                      </>
+                    ) : (
+                      <>
+                        <Hash className="w-4 h-4 shrink-0" />
+                        <span>হ্যাশট্যাগ</span>
                       </>
                     )}
                   </button>
@@ -712,6 +824,7 @@ export function CaptionGeneratorView({
                     onClick={() => {
                       onChangeCaption('');
                       onChangeAttribution('');
+                      onChangeActiveMeta(null, null);
                     }}
                     className="min-h-[44px] px-3 sm:px-3.5 py-2.5 text-xs sm:text-sm font-medium text-ink-secondary bg-card-alt border border-line rounded-xl hover:bg-inset transition-colors whitespace-nowrap cursor-pointer"
                   >

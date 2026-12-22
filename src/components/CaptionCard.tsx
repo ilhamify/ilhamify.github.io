@@ -1,4 +1,4 @@
-import { Check, Clapperboard, Copy, Image as ImageIcon, Star } from 'lucide-react';
+import { Check, Clapperboard, Copy, Hash, Image as ImageIcon, Star } from 'lucide-react';
 import { memo } from 'react';
 import { ALL_SUBTOPIC_LABELS } from '../data/themes';
 import { CaptionCategory, CaptionItem } from '../types/studio';
@@ -12,23 +12,27 @@ const CATEGORY_LABELS: Record<CaptionCategory, string> = {
 interface CaptionCardProps {
   item: CaptionItem;
   isCopied: boolean;
+  isHashtagCopied: boolean;
   isSelected: boolean;
   isNewlyGenerated: boolean;
   starred: boolean;
   onCopy: (text: string, id: string) => void;
+  onCopyHashtags: (item: CaptionItem) => void;
   onToggleFavorite: (id: string) => void;
-  onEdit: (text: string, attribution: string) => void;
-  onSendToCard: (caption: string, attribution: string) => void;
-  onSendToReel: (caption: string, attribution: string) => void;
+  onEdit: (item: CaptionItem) => void;
+  onSendToCard: (caption: string, attribution: string, item?: CaptionItem) => void;
+  onSendToReel: (caption: string, attribution: string, item?: CaptionItem) => void;
 }
 
 export const CaptionCard = memo(function CaptionCard({
   item,
   isCopied,
+  isHashtagCopied,
   isSelected,
   isNewlyGenerated,
   starred,
   onCopy,
+  onCopyHashtags,
   onToggleFavorite,
   onEdit,
   onSendToCard,
@@ -88,7 +92,7 @@ export const CaptionCard = memo(function CaptionCard({
       </p>
 
       <div className="mt-4 pt-3 border-t border-line flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2">
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => onCopy(item.text, item.id)}
@@ -113,8 +117,31 @@ export const CaptionCard = memo(function CaptionCard({
 
           <button
             type="button"
-            onClick={() => onEdit(item.text, item.attribution)}
-            className="min-h-[40px] px-2.5 sm:px-3.5 py-2 text-xs font-medium text-ink-secondary bg-card-alt border border-line rounded-lg hover:bg-inset transition-colors active:scale-[0.98] flex items-center justify-center whitespace-nowrap cursor-pointer"
+            onClick={() => onCopyHashtags(item)}
+            aria-label="প্রাসঙ্গিক হ্যাশট্যাগ কপি করুন"
+            className={`min-h-[40px] px-2.5 sm:px-3 py-2 text-xs font-medium rounded-lg border transition-colors active:scale-[0.98] flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${
+              isHashtagCopied
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
+                : 'bg-card-alt text-ink-secondary border-line hover:bg-inset'
+            }`}
+          >
+            {isHashtagCopied ? (
+              <>
+                <Check className="w-3.5 h-3.5 shrink-0" />
+                <span>কপি হয়েছে</span>
+              </>
+            ) : (
+              <>
+                <Hash className="w-3.5 h-3.5 shrink-0" />
+                <span>হ্যাশট্যাগ</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onEdit(item)}
+            className="col-span-2 sm:col-span-1 min-h-[40px] px-2.5 sm:px-3.5 py-2 text-xs font-medium text-ink-secondary bg-card-alt border border-line rounded-lg hover:bg-inset transition-colors active:scale-[0.98] flex items-center justify-center whitespace-nowrap cursor-pointer"
           >
             সম্পাদনা করুন
           </button>
@@ -123,7 +150,7 @@ export const CaptionCard = memo(function CaptionCard({
         <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
-            onClick={() => onSendToCard(item.text, item.attribution)}
+            onClick={() => onSendToCard(item.text, item.attribution, item)}
             className="min-h-[40px] px-2.5 sm:px-3 py-2 text-xs font-medium text-brand-text bg-brand-soft border border-brand-border rounded-lg hover:bg-teal-100 dark:hover:bg-teal-900/60 transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <ImageIcon className="w-3.5 h-3.5 shrink-0" />
@@ -131,7 +158,7 @@ export const CaptionCard = memo(function CaptionCard({
           </button>
           <button
             type="button"
-            onClick={() => onSendToReel(item.text, item.attribution)}
+            onClick={() => onSendToReel(item.text, item.attribution, item)}
             className="min-h-[40px] px-2.5 sm:px-3 py-2 text-xs font-medium text-ink bg-inset border border-line rounded-lg hover:bg-line/70 transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <Clapperboard className="w-3.5 h-3.5 shrink-0" />

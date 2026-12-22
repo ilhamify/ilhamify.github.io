@@ -6,6 +6,7 @@ import {
   Check,
   Download,
   Film,
+  Hash,
   Music,
   Pause,
   Play,
@@ -23,6 +24,8 @@ import { useLoadedImage } from '../hooks/useLoadedImage';
 import {
   BackgroundTheme,
   BrandKitState,
+  CaptionCategory,
+  CaptionSubTopic,
   ReelDuration,
   ReelMotionStyle,
   ReelSettings,
@@ -30,6 +33,7 @@ import {
 import { formatBanglaSeconds, toBanglaNumber } from '../utils/banglaDigits';
 import { renderReelFrame } from '../utils/canvasRenderer';
 import { fixWebmDuration } from '../utils/fixWebmDuration';
+import { copyTextToClipboard, formatCaptionHashtags } from '../utils/hashtags';
 import { exportReelMp4 } from '../utils/mp4Exporter';
 import {
   getCachedVisualSceneEngine,
@@ -42,6 +46,10 @@ import { ThemeSelectorGrid } from './ThemeSelectorGrid';
 interface ReelMakerViewProps {
   caption: string;
   attribution: string;
+  category?: CaptionCategory | null;
+  subTopic?: Exclude<CaptionSubTopic, 'all'> | null;
+  customHashtags?: string;
+  onHashtagsCopied?: (tagsText: string) => void;
   onChangeCaption: (text: string) => void;
   onChangeAttribution: (text: string) => void;
   brandKit: BrandKitState;
@@ -94,6 +102,10 @@ function getSupportedVideoMimeCandidates(hasAudio: boolean): VideoMimeCandidate[
 export function ReelMakerView({
   caption,
   attribution,
+  category,
+  subTopic,
+  customHashtags,
+  onHashtagsCopied,
   onChangeCaption,
   onChangeAttribution,
   brandKit,
@@ -135,6 +147,36 @@ export function ReelMakerView({
     type: 'success' | 'info' | 'error';
     message: string;
   } | null>(null);
+  const [hashtagsCopied, setHashtagsCopied] = useState<boolean>(false);
+  const hashtagTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (hashtagTimerRef.current !== null) {
+        window.clearTimeout(hashtagTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyHashtags = async () => {
+    if (!caption.trim()) return;
+    const tagsText = formatCaptionHashtags({
+      text: caption,
+      attribution,
+      category,
+      subTopic,
+      customHashtags,
+    });
+    await copyTextToClipboard(tagsText);
+    setHashtagsCopied(true);
+    onHashtagsCopied?.(tagsText);
+    if (hashtagTimerRef.current !== null) {
+      window.clearTimeout(hashtagTimerRef.current);
+    }
+    hashtagTimerRef.current = window.setTimeout(() => {
+      setHashtagsCopied(false);
+    }, 2200);
+  };
 
   const [audioFileUrl, setAudioFileUrl] = useState<string | null>(null);
   const [audioFileName, setAudioFileName] = useState<string>('');
@@ -1176,11 +1218,35 @@ export function ReelMakerView({
                         </button>
                       )}
 
+                      <button
+                        type="button"
+                        onClick={handleCopyHashtags}
+                        disabled={!caption.trim()}
+                        aria-label="প্রাসঙ্গিক হ্যাশট্যাগ কপি করুন"
+                        className={`w-full sm:w-auto min-h-[46px] px-4 py-2.5 text-sm font-semibold rounded-xl border transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 ${
+                          hashtagsCopied
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
+                            : 'bg-card-alt text-ink-secondary border-line hover:bg-inset'
+                        }`}
+                      >
+                        {hashtagsCopied ? (
+                          <>
+                            <Check className="w-4 h-4 shrink-0" />
+                            <span>হ্যাশট্যাগ কপি হয়েছে</span>
+                          </>
+                        ) : (
+                          <>
+                            <Hash className="w-4 h-4 shrink-0" />
+                            <span>হ্যাশট্যাগ</span>
+                          </>
+                        )}
+                      </button>
+
                       <motion.button
                         whileTap={{ scale: 0.97 }}
                         type="button"
                         onClick={handleExportVideo}
-                        className="w-full sm:w-auto sm:flex-1 min-w-[170px] min-h-[46px] px-5 py-2.5 text-sm font-semibold text-white bg-brand rounded-xl hover:bg-brand-hover transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+                        className="w-full sm:w-auto sm:flex-1 min-w-[170px] min-h-[46px] px-5 py-2.5 text-sm font-semibold text-white bg-brand rounded-xl hover:bg-brand-hover transition-colors flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
                       >
                         <Film className="w-4 h-4 shrink-0" />
                         ভিডিও ডাউনলোড করুন
