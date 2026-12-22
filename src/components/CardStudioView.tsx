@@ -10,7 +10,12 @@ import {
   Stamp,
   Type,
 } from 'lucide-react';
-import { ASPECT_RATIOS, BACKGROUND_THEMES, TYPOGRAPHY_PRESETS } from '../data/themes';
+import {
+  ALL_SUBTOPIC_LABELS,
+  ASPECT_RATIOS,
+  BACKGROUND_THEMES,
+  TYPOGRAPHY_PRESETS,
+} from '../data/themes';
 import { useLoadedImage } from '../hooks/useLoadedImage';
 import {
   BackgroundTheme,
@@ -21,8 +26,9 @@ import {
 } from '../types/studio';
 import { toBanglaNumber } from '../utils/banglaDigits';
 import { renderQuoteCard } from '../utils/canvasRenderer';
-import { copyTextToClipboard, formatCaptionHashtags } from '../utils/hashtags';
+import { copyTextToClipboard, getCaptionHashtags } from '../utils/hashtags';
 import { getCachedVisualSceneEngine, loadVisualSceneEngine } from '../utils/sceneLoader';
+import { HashtagChipsPreview } from './HashtagChipsPreview';
 import { ScrollReveal } from './ScrollReveal';
 import { ThemeSelectorGrid } from './ThemeSelectorGrid';
 
@@ -264,15 +270,21 @@ export function CardStudioView({
     };
   }, []);
 
-  const handleCopyHashtags = async () => {
-    if (!caption.trim()) return;
-    const tagsText = formatCaptionHashtags({
+  const cardHashtags = useMemo(() => {
+    if (!caption.trim()) return [];
+    return getCaptionHashtags({
       text: caption,
       attribution,
       category,
       subTopic,
+      topic: subTopic ? ALL_SUBTOPIC_LABELS[subTopic] : null,
       customHashtags,
     });
+  }, [caption, attribution, category, subTopic, customHashtags]);
+
+  const handleCopyHashtags = async () => {
+    if (cardHashtags.length === 0) return;
+    const tagsText = cardHashtags.join(' ');
     await copyTextToClipboard(tagsText);
     setHashtagsCopied(true);
     onHashtagsCopied?.(tagsText);
@@ -319,6 +331,15 @@ export function CardStudioView({
               </div>
             </div>
 
+            {cardHashtags.length > 0 && (
+              <HashtagChipsPreview
+                hashtags={cardHashtags}
+                initialVisible={5}
+                label="এই কার্ডের হ্যাশট্যাগ"
+                className="mt-4 pt-3 border-t border-line"
+              />
+            )}
+
             <div className="mt-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <p className="text-xs text-ink-muted">
                 ঝকঝকে বাংলা টাইপোগ্রাফি ও স্বচ্ছ পিএনজি লোগোসহ হাই-রেজোলিউশন কার্ড ডাউনলোড হবে।
@@ -343,7 +364,7 @@ export function CardStudioView({
                   ) : (
                     <>
                       <Hash className="w-4 h-4 shrink-0" />
-                      <span>হ্যাশট্যাগ</span>
+                      <span>হ্যাশট্যাগ কপি</span>
                     </>
                   )}
                 </button>

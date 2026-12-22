@@ -19,7 +19,11 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { BACKGROUND_THEMES, TYPOGRAPHY_PRESETS } from '../data/themes';
+import {
+  ALL_SUBTOPIC_LABELS,
+  BACKGROUND_THEMES,
+  TYPOGRAPHY_PRESETS,
+} from '../data/themes';
 import { useLoadedImage } from '../hooks/useLoadedImage';
 import {
   BackgroundTheme,
@@ -33,13 +37,14 @@ import {
 import { formatBanglaSeconds, toBanglaNumber } from '../utils/banglaDigits';
 import { renderReelFrame } from '../utils/canvasRenderer';
 import { fixWebmDuration } from '../utils/fixWebmDuration';
-import { copyTextToClipboard, formatCaptionHashtags } from '../utils/hashtags';
+import { copyTextToClipboard, getCaptionHashtags } from '../utils/hashtags';
 import { exportReelMp4 } from '../utils/mp4Exporter';
 import {
   getCachedVisualSceneEngine,
   loadBackgroundImageAsset,
   loadVisualSceneEngine,
 } from '../utils/sceneLoader';
+import { HashtagChipsPreview } from './HashtagChipsPreview';
 import { ScrollReveal } from './ScrollReveal';
 import { ThemeSelectorGrid } from './ThemeSelectorGrid';
 
@@ -158,15 +163,21 @@ export function ReelMakerView({
     };
   }, []);
 
-  const handleCopyHashtags = async () => {
-    if (!caption.trim()) return;
-    const tagsText = formatCaptionHashtags({
+  const reelHashtags = useMemo(() => {
+    if (!caption.trim()) return [];
+    return getCaptionHashtags({
       text: caption,
       attribution,
       category,
       subTopic,
+      topic: subTopic ? ALL_SUBTOPIC_LABELS[subTopic] : null,
       customHashtags,
     });
+  }, [caption, attribution, category, subTopic, customHashtags]);
+
+  const handleCopyHashtags = async () => {
+    if (reelHashtags.length === 0) return;
+    const tagsText = reelHashtags.join(' ');
     await copyTextToClipboard(tagsText);
     setHashtagsCopied(true);
     onHashtagsCopied?.(tagsText);
@@ -1237,7 +1248,7 @@ export function ReelMakerView({
                         ) : (
                           <>
                             <Hash className="w-4 h-4 shrink-0" />
-                            <span>হ্যাশট্যাগ</span>
+                            <span>হ্যাশট্যাগ কপি</span>
                           </>
                         )}
                       </button>
@@ -1252,6 +1263,15 @@ export function ReelMakerView({
                         ভিডিও ডাউনলোড করুন
                       </motion.button>
                     </div>
+
+                    {reelHashtags.length > 0 && (
+                      <HashtagChipsPreview
+                        hashtags={reelHashtags}
+                        initialVisible={5}
+                        label="এই রিলের হ্যাশট্যাগ"
+                        className="pt-2 border-t border-line"
+                      />
+                    )}
                   </div>
 
                   {shareFeedback && (

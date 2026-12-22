@@ -1,8 +1,10 @@
 import { Check, Clapperboard, Copy, Hash, Image as ImageIcon, Star } from 'lucide-react';
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { ALL_SUBTOPIC_LABELS } from '../data/themes';
 import { CaptionCategory, CaptionItem } from '../types/studio';
 import { toBanglaNumber } from '../utils/banglaDigits';
+import { getCaptionHashtags } from '../utils/hashtags';
+import { HashtagChipsPreview } from './HashtagChipsPreview';
 
 const CATEGORY_LABELS: Record<CaptionCategory, string> = {
   islamic: 'ইসলামিক',
@@ -11,13 +13,14 @@ const CATEGORY_LABELS: Record<CaptionCategory, string> = {
 
 interface CaptionCardProps {
   item: CaptionItem;
+  customHashtags?: string;
   isCopied: boolean;
   isHashtagCopied: boolean;
   isSelected: boolean;
   isNewlyGenerated: boolean;
   starred: boolean;
   onCopy: (text: string, id: string) => void;
-  onCopyHashtags: (item: CaptionItem) => void;
+  onCopyHashtags: (item: CaptionItem, tags: string[]) => void;
   onToggleFavorite: (id: string) => void;
   onEdit: (item: CaptionItem) => void;
   onSendToCard: (caption: string, attribution: string, item?: CaptionItem) => void;
@@ -26,6 +29,7 @@ interface CaptionCardProps {
 
 export const CaptionCard = memo(function CaptionCard({
   item,
+  customHashtags,
   isCopied,
   isHashtagCopied,
   isSelected,
@@ -38,6 +42,20 @@ export const CaptionCard = memo(function CaptionCard({
   onSendToCard,
   onSendToReel,
 }: CaptionCardProps) {
+  const hashtags = useMemo(
+    () =>
+      getCaptionHashtags({
+        text: item.text,
+        attribution: item.attribution,
+        category: item.category,
+        subTopic: item.subTopic,
+        topic: ALL_SUBTOPIC_LABELS[item.subTopic],
+        hashtags: item.hashtags,
+        customHashtags,
+      }),
+    [item, customHashtags]
+  );
+
   return (
     <article
       className={`border rounded-2xl p-4 sm:p-5 surface-card-shadow transition-colors duration-200 ${
@@ -91,7 +109,14 @@ export const CaptionCard = memo(function CaptionCard({
         {item.text}
       </p>
 
-      <div className="mt-4 pt-3 border-t border-line flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2">
+      {/* প্রতি ক্যাপশনের আলাদা ও ডাইনামিক হ্যাশট্যাগ চিপ প্রিভিউ */}
+      <HashtagChipsPreview
+        hashtags={hashtags}
+        initialVisible={4}
+        className="mt-3"
+      />
+
+      <div className="mt-3.5 pt-3 border-t border-line flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2">
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
@@ -117,7 +142,7 @@ export const CaptionCard = memo(function CaptionCard({
 
           <button
             type="button"
-            onClick={() => onCopyHashtags(item)}
+            onClick={() => onCopyHashtags(item, hashtags)}
             aria-label="প্রাসঙ্গিক হ্যাশট্যাগ কপি করুন"
             className={`min-h-[40px] px-2.5 sm:px-3 py-2 text-xs font-medium rounded-lg border transition-colors active:scale-[0.98] flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${
               isHashtagCopied
@@ -133,7 +158,7 @@ export const CaptionCard = memo(function CaptionCard({
             ) : (
               <>
                 <Hash className="w-3.5 h-3.5 shrink-0" />
-                <span>হ্যাশট্যাগ</span>
+                <span>হ্যাশট্যাগ কপি</span>
               </>
             )}
           </button>

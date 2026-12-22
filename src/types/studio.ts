@@ -28,6 +28,7 @@ export interface CaptionItem {
   subTopic: IslamicSubTopic | MotivationalSubTopic;
   text: string;
   attribution: string;
+  hashtags?: string[];
 }
 
 export type AspectRatioId = '1:1' | '4:5' | '9:16';

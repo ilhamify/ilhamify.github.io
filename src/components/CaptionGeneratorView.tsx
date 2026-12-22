@@ -24,9 +24,10 @@ import { toBanglaNumber } from '../utils/banglaDigits';
 import { DayOccasion } from '../utils/calendarDates';
 import {
   copyTextToClipboard,
-  formatCaptionHashtags,
+  getCaptionHashtags,
 } from '../utils/hashtags';
 import { CaptionCard } from './CaptionCard';
+import { HashtagChipsPreview } from './HashtagChipsPreview';
 import { ScrollReveal } from './ScrollReveal';
 
 interface CaptionGeneratorViewProps {
@@ -362,14 +363,8 @@ export function CaptionGeneratorView({
   }, []);
 
   const handleCopyCardHashtags = useCallback(
-    async (item: CaptionItem) => {
-      const tagsText = formatCaptionHashtags({
-        text: item.text,
-        attribution: item.attribution,
-        category: item.category,
-        subTopic: item.subTopic,
-        customHashtags,
-      });
+    async (item: CaptionItem, tags: string[]) => {
+      const tagsText = tags.join(' ');
       await copyTextToClipboard(tagsText);
       setCopiedHashtagId(item.id);
       onHashtagsCopied(tagsText);
@@ -380,7 +375,7 @@ export function CaptionGeneratorView({
         setCopiedHashtagId((curr) => (curr === item.id ? null : curr));
       }, 2200);
     },
-    [customHashtags, onHashtagsCopied]
+    [onHashtagsCopied]
   );
 
   const handleEditCaption = useCallback(
@@ -402,8 +397,8 @@ export function CaptionGeneratorView({
     setTimeout(() => setCopiedEditor(false), 2000);
   };
 
-  const handleCopyEditorHashtags = async () => {
-    if (!trimmedActiveCaption) return;
+  const editorHashtags = useMemo(() => {
+    if (!trimmedActiveCaption) return [];
     const resolvedCategory =
       matchingLibraryItem?.category ??
       matchingCustomItem?.category ??
@@ -416,13 +411,30 @@ export function CaptionGeneratorView({
       matchingCustomItem?.subTopic ??
       activeSubTopic ??
       (subTopic !== 'all' ? subTopic : null);
-    const tagsText = formatCaptionHashtags({
+    return getCaptionHashtags({
       text: trimmedActiveCaption,
       attribution: activeAttribution,
       category: resolvedCategory,
       subTopic: resolvedSubTopic,
+      topic: resolvedSubTopic ? ALL_SUBTOPIC_LABELS[resolvedSubTopic] : null,
+      hashtags: matchingLibraryItem?.hashtags ?? matchingCustomItem?.hashtags,
       customHashtags,
     });
+  }, [
+    trimmedActiveCaption,
+    activeAttribution,
+    activeCategory,
+    activeSubTopic,
+    categoryFilter,
+    subTopic,
+    matchingLibraryItem,
+    matchingCustomItem,
+    customHashtags,
+  ]);
+
+  const handleCopyEditorHashtags = async () => {
+    if (editorHashtags.length === 0) return;
+    const tagsText = editorHashtags.join(' ');
     await copyTextToClipboard(tagsText);
     setCopiedEditorHashtags(true);
     onHashtagsCopied(tagsText);
@@ -598,6 +610,7 @@ export function CaptionGeneratorView({
                   <CaptionCard
                     key={item.id}
                     item={item}
+                    customHashtags={customHashtags}
                     isCopied={copiedId === item.id}
                     isHashtagCopied={copiedHashtagId === item.id}
                     isSelected={trimmedActiveCaption === item.text.trim()}
@@ -749,6 +762,15 @@ export function CaptionGeneratorView({
                     className="w-full h-10 px-3.5 text-sm text-ink placeholder:text-ink-muted bg-inset border border-line rounded-xl focus:outline-none focus:bg-card focus:border-brand"
                   />
                 </div>
+                {editorHashtags.length > 0 && (
+                  <HashtagChipsPreview
+                    hashtags={editorHashtags}
+                    initialVisible={9}
+                    label="এই ক্যাপশনের হ্যাশট্যাগ"
+                    defaultExpanded
+                    className="pt-1"
+                  />
+                )}
               </div>
 
               <div className="pt-2 space-y-2.5">
@@ -795,7 +817,7 @@ export function CaptionGeneratorView({
                     ) : (
                       <>
                         <Hash className="w-4 h-4 shrink-0" />
-                        <span>হ্যাশট্যাগ</span>
+                        <span>হ্যাশট্যাগ কপি</span>
                       </>
                     )}
                   </button>
