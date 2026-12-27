@@ -17,9 +17,11 @@ import { Header } from './components/Header';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ReelMakerView } from './components/ReelMakerView';
 import { SiteFooter } from './components/SiteFooter';
+import { VoiceApiKeyModal } from './components/VoiceApiKeyModal';
 import { WelcomeModal } from './components/WelcomeModal';
 import { CAPTIONS_LIBRARY } from './data/captions';
 import { ALL_SUBTOPIC_LABELS } from './data/themes';
+import { useBanglaVoiceover } from './hooks/useBanglaVoiceover';
 import { useBrandKit } from './hooks/useBrandKit';
 import { useFavoriteCaptions } from './hooks/useFavoriteCaptions';
 import { usePWAInstall } from './hooks/usePWAInstall';
@@ -331,6 +333,7 @@ export default function App() {
 
   const { brandKit, updateBrandKit, resetBrandKit } = useBrandKit();
   const { isDark, toggleTheme } = useTheme();
+  const voiceover = useBanglaVoiceover();
 
   const mainScrollRef = useRef<HTMLElement>(null);
 
@@ -532,6 +535,7 @@ export default function App() {
                         scrollSheetToTop();
                       }}
                       onDownloadComplete={handleDownloadComplete}
+                      voiceover={voiceover}
                     />
                   </motion.div>
                 )}
@@ -557,6 +561,7 @@ export default function App() {
                       onUpdateBrandKit={updateBrandKit}
                       onOpenBrandKit={handleOpenBrandKit}
                       onDownloadComplete={handleDownloadComplete}
+                      voiceover={voiceover}
                     />
                   </motion.div>
                 )}
@@ -605,6 +610,15 @@ export default function App() {
           brandKit={brandKit}
           onUpdate={updateBrandKit}
           onReset={resetBrandKit}
+        />
+
+        <VoiceApiKeyModal
+          open={voiceover.apiModalOpen}
+          hasApiKey={voiceover.hasApiKey}
+          currentApiKey={voiceover.apiKey}
+          onSave={(key) => voiceover.saveApiKey(key, activeCaption)}
+          onRemove={voiceover.removeApiKey}
+          onClose={voiceover.closeApiModal}
         />
       </div>
     </MotionConfig>

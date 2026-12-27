@@ -16,6 +16,7 @@ import {
   BACKGROUND_THEMES,
   TYPOGRAPHY_PRESETS,
 } from '../data/themes';
+import { VoiceoverController } from '../hooks/useBanglaVoiceover';
 import { useLoadedImage } from '../hooks/useLoadedImage';
 import {
   BackgroundTheme,
@@ -31,6 +32,7 @@ import { getCachedVisualSceneEngine, loadVisualSceneEngine } from '../utils/scen
 import { HashtagChipsPreview } from './HashtagChipsPreview';
 import { ScrollReveal } from './ScrollReveal';
 import { ThemeSelectorGrid } from './ThemeSelectorGrid';
+import { VoiceoverPanel } from './VoiceoverPanel';
 
 interface CardStudioViewProps {
   caption: string;
@@ -46,6 +48,7 @@ interface CardStudioViewProps {
   onOpenBrandKit: () => void;
   onSendToReel: () => void;
   onDownloadComplete?: () => void;
+  voiceover: VoiceoverController;
 }
 
 export function CardStudioView({
@@ -62,6 +65,7 @@ export function CardStudioView({
   onOpenBrandKit,
   onSendToReel,
   onDownloadComplete,
+  voiceover,
 }: CardStudioViewProps) {
   const [settings, setSettings] = useState<CardSettings>({
     aspectRatio: '1:1',
@@ -422,6 +426,11 @@ export function CardStudioView({
                 className="w-full h-10 px-3 text-sm text-ink placeholder:text-ink-muted bg-inset border border-line rounded-xl focus:outline-none focus:bg-card focus:border-brand"
               />
             </section>
+          </ScrollReveal>
+
+          {/* বাংলা ভয়েসওভার (AI TTS) */}
+          <ScrollReveal delayMs={50}>
+            <VoiceoverPanel mode="card" caption={caption} voiceover={voiceover} />
           </ScrollReveal>
 
           {/* অনুপাত নির্বাচন */}

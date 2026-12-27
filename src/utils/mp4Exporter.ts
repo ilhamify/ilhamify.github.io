@@ -7,6 +7,7 @@ export interface ExportReelMp4Options {
   fps?: number;
   videoBitrate: number;
   audioBuffer: AudioBuffer | null;
+  loopAudio?: boolean;
   renderFrame: (ctx: CanvasRenderingContext2D, progress: number) => void;
   onProgress: (percent: number) => void;
   isCancelled: () => boolean;
@@ -216,6 +217,7 @@ export async function exportReelMp4(options: ExportReelMp4Options): Promise<Blob
 
       const channels = audioCfg.numberOfChannels;
       const sampleRate = audioCfg.sampleRate;
+      const loopAudio = options.loopAudio ?? false;
       const srcBuffer = audioCfg.buffer;
       const srcLen = srcBuffer.length;
       const totalSamples = Math.max(1, Math.round(options.durationSeconds * sampleRate));
@@ -234,10 +236,19 @@ export async function exportReelMp4(options: ExportReelMp4Options): Promise<Blob
           const chBase = ch * count;
           for (let i = 0; i < count; i += 1) {
             const globalIdx = offset + i;
-            let sample = srcCh[globalIdx % srcLen] ?? 0;
-            const remaining = totalSamples - globalIdx;
-            if (remaining < fadeSamples) {
-              sample *= remaining / fadeSamples;
+            let sample = 0;
+            if (loopAudio) {
+              sample = srcCh[globalIdx % srcLen] ?? 0;
+              const remaining = totalSamples - globalIdx;
+              if (remaining < fadeSamples) {
+                sample *= remaining / fadeSamples;
+              }
+            } else if (globalIdx < srcLen) {
+              sample = srcCh[globalIdx] ?? 0;
+              const voiceEndRemaining = Math.min(totalSamples, srcLen) - globalIdx;
+              if (voiceEndRemaining < fadeSamples) {
+                sample *= Math.max(0, voiceEndRemaining) / fadeSamples;
+              }
             }
             planar[chBase + i] = sample;
           }

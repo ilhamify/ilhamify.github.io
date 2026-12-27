@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useAnimate } from 'motion/react';
-import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlignCenter,
   AlignLeft,
@@ -7,16 +7,13 @@ import {
   Download,
   Film,
   Hash,
-  Music,
   Pause,
   Play,
   RotateCcw,
   Share2,
   Sparkles,
   Stamp,
-  Trash2,
   Type,
-  Upload,
   X,
 } from 'lucide-react';
 import {
@@ -24,6 +21,7 @@ import {
   BACKGROUND_THEMES,
   TYPOGRAPHY_PRESETS,
 } from '../data/themes';
+import { VoiceoverController } from '../hooks/useBanglaVoiceover';
 import { useLoadedImage } from '../hooks/useLoadedImage';
 import {
   BackgroundTheme,
@@ -47,6 +45,7 @@ import {
 import { HashtagChipsPreview } from './HashtagChipsPreview';
 import { ScrollReveal } from './ScrollReveal';
 import { ThemeSelectorGrid } from './ThemeSelectorGrid';
+import { VoiceoverPanel } from './VoiceoverPanel';
 
 interface ReelMakerViewProps {
   caption: string;
@@ -61,6 +60,7 @@ interface ReelMakerViewProps {
   onUpdateBrandKit: (patch: Partial<BrandKitState>) => void;
   onOpenBrandKit: () => void;
   onDownloadComplete?: () => void;
+  voiceover: VoiceoverController;
 }
 
 const MOTION_STYLES: { id: ReelMotionStyle; label: string; desc: string }[] = [
@@ -117,6 +117,7 @@ export function ReelMakerView({
   onUpdateBrandKit,
   onOpenBrandKit,
   onDownloadComplete,
+  voiceover,
 }: ReelMakerViewProps) {
   const [settings, setSettings] = useState<ReelSettings>({
     themeId: 'emerald-night',
@@ -189,17 +190,8 @@ export function ReelMakerView({
     }, 2200);
   };
 
-  const [audioFileUrl, setAudioFileUrl] = useState<string | null>(null);
-  const [audioFileName, setAudioFileName] = useState<string>('');
-  const [audioFileSize, setAudioFileSize] = useState<number>(0);
-  const [audioDuration, setAudioDuration] = useState<number>(0);
-  const [audioCurrentTime, setAudioCurrentTime] = useState<number>(0);
-  const [isAudioPlaying, setIsAudioPlaying] = useState<boolean>(false);
-  const [audioError, setAudioError] = useState<string | null>(null);
-
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
-  const audioInputRef = useRef<HTMLInputElement>(null);
-  const audioElementRef = useRef<HTMLAudioElement>(null);
+  const audioElementRef = useRef<HTMLAudioElement | null>(null);
   const [stageScope, animateStage] = useAnimate();
   const isFirstRenderRef = useRef(true);
   const exportCancelRef = useRef<boolean>(false);
@@ -269,14 +261,6 @@ export function ReelMakerView({
     };
   }, [exportedVideoUrl]);
 
-  useEffect(() => {
-    return () => {
-      if (audioFileUrl) {
-        URL.revokeObjectURL(audioFileUrl);
-      }
-    };
-  }, [audioFileUrl]);
-
   const cleanupExportResources = () => {
     if (exportRafRef.current !== null) {
       window.cancelAnimationFrame(exportRafRef.current);
@@ -323,87 +307,6 @@ export function ReelMakerView({
       cleanupExportResources();
     };
   }, []);
-
-  const MAX_AUDIO_SIZE_BYTES = 15 * 1024 * 1024;
-
-  const formatAudioTime = (seconds: number) => {
-    const safe = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
-    const mins = Math.floor(safe / 60);
-    const secs = safe % 60;
-    return `${toBanglaNumber(String(mins).padStart(2, '0'))}:${toBanglaNumber(String(secs).padStart(2, '0'))}`;
-  };
-
-  const formatFileSizeMb = (bytes: number) => {
-    const mb = (bytes / (1024 * 1024)).toFixed(1).replace('.', '.');
-    return `${toBanglaNumber(mb)} মেগাবাইট`;
-  };
-
-  const handleAudioFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    setAudioError(null);
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-
-    const hasAudioMime = file.type.startsWith('audio/');
-    const hasAudioExt = /\.(mp3|wav|m4a|ogg|aac|flac|opus|webm)$/i.test(file.name);
-    if (!hasAudioMime && !hasAudioExt) {
-      setAudioError('অসমর্থিত ফাইল ফরম্যাট। অনুগ্রহ করে MP3, WAV, M4A বা OGG অডিও ফাইল নির্বাচন করুন।');
-      return;
-    }
-
-    if (file.size > MAX_AUDIO_SIZE_BYTES) {
-      setAudioError('অডিও ফাইলটি ১৫ মেগাবাইটের বেশি বড়। অনুগ্রহ করে ছোট আকারের অডিও দিন।');
-      return;
-    }
-
-    if (audioElementRef.current) {
-      audioElementRef.current.pause();
-    }
-    if (audioFileUrl) {
-      URL.revokeObjectURL(audioFileUrl);
-    }
-
-    const nextUrl = URL.createObjectURL(file);
-    setAudioFileUrl(nextUrl);
-    setAudioFileName(file.name);
-    setAudioFileSize(file.size);
-    setAudioDuration(0);
-    setAudioCurrentTime(0);
-    setIsAudioPlaying(false);
-  };
-
-  const handleToggleAudioPlay = async () => {
-    const el = audioElementRef.current;
-    if (!el) return;
-    if (isAudioPlaying) {
-      el.pause();
-      setIsAudioPlaying(false);
-    } else {
-      try {
-        await el.play();
-        setIsAudioPlaying(true);
-      } catch {
-        setAudioError('এই অডিও ফাইলটি ব্রাউজারে চালানো সম্ভব হচ্ছে না। অন্য ফাইল দিয়ে চেষ্টা করুন।');
-        setIsAudioPlaying(false);
-      }
-    }
-  };
-
-  const handleRemoveAudio = () => {
-    if (audioElementRef.current) {
-      audioElementRef.current.pause();
-    }
-    if (audioFileUrl) {
-      URL.revokeObjectURL(audioFileUrl);
-    }
-    setAudioFileUrl(null);
-    setAudioFileName('');
-    setAudioFileSize(0);
-    setAudioDuration(0);
-    setAudioCurrentTime(0);
-    setIsAudioPlaying(false);
-    setAudioError(null);
-  };
 
   useEffect(() => {
     let rafId = 0;
@@ -514,7 +417,8 @@ export function ReelMakerView({
     const testCanvas = document.createElement('canvas');
     const canWebCodecs =
       typeof VideoEncoder === 'function' && typeof VideoFrame === 'function';
-    const initialCandidates = getSupportedVideoMimeCandidates(Boolean(audioFileUrl));
+    const hasPotentialAudio = Boolean(voiceover.audioBlob || voiceover.hasApiKey);
+    const initialCandidates = getSupportedVideoMimeCandidates(hasPotentialAudio);
     const canMediaRecorder =
       initialCandidates.length > 0 && typeof testCanvas.captureStream === 'function';
 
@@ -526,9 +430,8 @@ export function ReelMakerView({
       return;
     }
 
-    if (audioElementRef.current && isAudioPlaying) {
+    if (audioElementRef.current && !audioElementRef.current.paused) {
       audioElementRef.current.pause();
-      setIsAudioPlaying(false);
     }
 
     if (exportedVideoUrl) {
@@ -543,31 +446,72 @@ export function ReelMakerView({
     exportCancelRef.current = false;
     setExportState('recording');
     setExportProgress(0);
+
+    const needsVoiceoverGeneration =
+      voiceover.status === 'generating' ||
+      (voiceover.hasApiKey &&
+        Boolean(caption.trim()) &&
+        (!voiceover.audioBlob || voiceover.isStaleForCaption(caption)) &&
+        !voiceover.wasManuallyCleared(caption));
+
     setExportStatusMessage(
-      `${toBanglaNumber(settings.duration)} সেকেন্ডের রিল ভিডিও তৈরি হচ্ছে...`
+      needsVoiceoverGeneration
+        ? 'ভয়েসওভার তৈরি হচ্ছে...'
+        : `${toBanglaNumber(settings.duration)} সেকেন্ডের রিল ভিডিও তৈরি হচ্ছে...`
     );
 
     const activeBgUrl = settings.customBgUrl || theme.assetUrl || null;
     let exportBackgroundImage: HTMLImageElement | null = backgroundImage;
+    let resolvedVoiceBlob: Blob | null = voiceover.audioBlob;
 
     try {
-      const [, loadedBg] = await Promise.all([
+      const assetsPromise = Promise.all([
         document.fonts?.ready,
         activeBgUrl ? loadBackgroundImageAsset(activeBgUrl) : Promise.resolve(backgroundImage),
         theme.scenePresetId && !getCachedVisualSceneEngine()
           ? loadVisualSceneEngine().catch(() => null)
           : Promise.resolve(null),
+      ]).catch(() => [undefined, backgroundImage, null] as const);
+
+      const voicePromise = needsVoiceoverGeneration
+        ? voiceover.ensureVoiceoverForExport(caption)
+        : Promise.resolve(voiceover.audioBlob);
+
+      const [assetsResult, nextVoiceBlob] = await Promise.all([
+        assetsPromise,
+        voicePromise,
       ]);
-      exportBackgroundImage = loadedBg ?? backgroundImage;
-    } catch {
-      // ফন্ট বা ব্যাকগ্রাউন্ড চেক ব্যর্থ হলেও রেকর্ডিং চালিয়ে যান
+
+      exportBackgroundImage = assetsResult[1] ?? backgroundImage;
+      resolvedVoiceBlob = nextVoiceBlob ?? voiceover.audioBlob;
+    } catch (voiceErr) {
+      if (exportCancelRef.current) {
+        cleanupExportResources();
+        setExportState('idle');
+        setExportProgress(0);
+        setExportStatusMessage('');
+        return;
+      }
+      cleanupExportResources();
+      setExportState('error');
+      setExportStatusMessage(
+        voiceErr instanceof Error
+          ? voiceErr.message
+          : 'ভয়েসওভার তৈরি করা যায়নি। API-কি যাচাই করে আবার চেষ্টা করুন।'
+      );
+      return;
     }
 
     if (exportCancelRef.current) {
       setExportState('idle');
+      setExportProgress(0);
       setExportStatusMessage('');
       return;
     }
+
+    setExportStatusMessage(
+      `${toBanglaNumber(settings.duration)} সেকেন্ডের রিল ভিডিও তৈরি হচ্ছে...`
+    );
 
     const width = settings.resolution === '1080p' ? 1080 : 720;
     const height = settings.resolution === '1080p' ? 1920 : 1280;
@@ -597,7 +541,7 @@ export function ReelMakerView({
 
     // অডিও থাকলে একবারই ডিকোড করুন (WebCodecs ও MediaRecorder উভয় পথেই ব্যবহারের জন্য)
     let decodedAudio: AudioBuffer | null = null;
-    if (audioFileUrl) {
+    if (resolvedVoiceBlob) {
       try {
         const AudioCtx =
           window.AudioContext ||
@@ -605,8 +549,7 @@ export function ReelMakerView({
         if (AudioCtx) {
           const audioCtx = new AudioCtx();
           exportAudioCtxRef.current = audioCtx;
-          const res = await fetch(audioFileUrl);
-          const arrayBuf = await res.arrayBuffer();
+          const arrayBuf = await resolvedVoiceBlob.arrayBuffer();
           decodedAudio = await audioCtx.decodeAudioData(arrayBuf);
 
           if (exportCancelRef.current) {
@@ -637,6 +580,7 @@ export function ReelMakerView({
           fps: 30,
           videoBitrate,
           audioBuffer: decodedAudio,
+          loopAudio: false,
           renderFrame: (frameCtx, p) => {
             renderReelFrame({
               ctx: frameCtx,
@@ -733,7 +677,7 @@ export function ReelMakerView({
         const dest = audioCtx.createMediaStreamDestination();
         const source = audioCtx.createBufferSource();
         source.buffer = decodedAudio;
-        source.loop = decodedAudio.duration > 0 && decodedAudio.duration < settings.duration + 0.3;
+        source.loop = false;
         source.connect(dest);
         await audioCtx.resume();
 
@@ -928,6 +872,7 @@ export function ReelMakerView({
 
   const handleCancelExport = () => {
     exportCancelRef.current = true;
+    voiceover.cancelGeneration();
     if (exportRafRef.current !== null) {
       window.cancelAnimationFrame(exportRafRef.current);
       exportRafRef.current = null;
@@ -1451,146 +1396,20 @@ export function ReelMakerView({
           </section>
           </ScrollReveal>
 
-          {/* অডিও আপলোড ও প্রিভিউ */}
+          {/* বাংলা ভয়েসওভার (AI TTS) ও প্রিভিউ */}
           <ScrollReveal delayMs={50}>
-            <section className="bg-card border border-line rounded-2xl p-4 sm:p-5 space-y-3.5 surface-card-shadow transition-colors duration-200">
-            <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <h2 className="text-sm font-semibold text-ink flex items-center gap-2">
-                <Music className="w-4 h-4 text-brand-text shrink-0" />
-                রিলের অডিও (ঐচ্ছিক)
-              </h2>
-              <span className="text-[11px] text-ink-muted">
-                MP3, WAV, M4A, OGG · সর্বোচ্চ ১৫ মেগাবাইট
-              </span>
-            </div>
-
-            <input
-              ref={audioInputRef}
-              type="file"
-              accept="audio/*"
-              onChange={handleAudioFileChange}
-              className="hidden"
+            <VoiceoverPanel
+              mode="reel"
+              caption={caption}
+              voiceover={voiceover}
+              reelDuration={settings.duration}
+              onChangeReelDuration={(duration) =>
+                setSettings((s) => ({ ...s, duration }))
+              }
+              onAudioElementChange={(el) => {
+                audioElementRef.current = el;
+              }}
             />
-
-            {audioFileUrl ? (
-              <div className="p-3.5 bg-brand-soft border border-brand-border rounded-xl space-y-3">
-                <audio
-                  ref={audioElementRef}
-                  src={audioFileUrl}
-                  preload="metadata"
-                  onLoadedMetadata={(e) => {
-                    const dur = e.currentTarget.duration;
-                    if (Number.isFinite(dur)) setAudioDuration(dur);
-                  }}
-                  onTimeUpdate={(e) => setAudioCurrentTime(e.currentTarget.currentTime)}
-                  onEnded={() => {
-                    setIsAudioPlaying(false);
-                    setAudioCurrentTime(0);
-                  }}
-                  onError={() => {
-                    setIsAudioPlaying(false);
-                    setAudioError('নির্বাচিত অডিও ফাইলটি পড়া বা চালানো সম্ভব হয়নি।');
-                  }}
-                  className="hidden"
-                />
-
-                <div className="flex items-center gap-3 min-w-0">
-                  <motion.button
-                    whileTap={{ scale: 0.94 }}
-                    type="button"
-                    onClick={handleToggleAudioPlay}
-                    aria-label={isAudioPlaying ? 'অডিও থামান' : 'অডিও চালান'}
-                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-brand text-white hover:bg-brand-hover transition-colors shrink-0"
-                  >
-                    {isAudioPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                  </motion.button>
-
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs sm:text-sm font-semibold text-ink truncate">
-                        {audioFileName}
-                      </p>
-                      <span className="text-[11px] tabular-nums text-ink-muted shrink-0">
-                        {formatFileSizeMb(audioFileSize)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="range"
-                        aria-label="অডিও টাইমলাইন"
-                        min={0}
-                        max={audioDuration > 0 ? audioDuration : 1}
-                        step={0.1}
-                        value={Math.min(audioCurrentTime, audioDuration || 1)}
-                        onChange={(e) => {
-                          const nextTime = parseFloat(e.target.value);
-                          setAudioCurrentTime(nextTime);
-                          if (audioElementRef.current) {
-                            audioElementRef.current.currentTime = nextTime;
-                          }
-                        }}
-                        className="flex-1 min-w-0 accent-brand cursor-pointer"
-                      />
-                      <span className="text-[11px] tabular-nums text-ink-secondary shrink-0">
-                        {formatAudioTime(audioCurrentTime)} / {formatAudioTime(audioDuration)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-brand-border/70">
-                  <span className="text-[11px] text-ink-secondary">
-                    আপলোড করা অডিও কেবল এই ব্রাউজার সেশনে লোকালি প্রিভিউ হবে।
-                  </span>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => audioInputRef.current?.click()}
-                      className="min-h-[36px] px-3 py-1.5 text-xs font-medium text-brand-text bg-card border border-brand-border rounded-lg hover:bg-card-alt transition-colors whitespace-nowrap"
-                    >
-                      পরিবর্তন করুন
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleRemoveAudio}
-                      aria-label="অডিও মুছুন"
-                      className="min-h-[36px] px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-300 bg-card border border-rose-200 dark:border-rose-800/70 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors flex items-center gap-1 whitespace-nowrap"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      মুছুন
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                <motion.button
-                  whileTap={{ scale: 0.99 }}
-                  type="button"
-                  onClick={() => audioInputRef.current?.click()}
-                  className="w-full py-4 px-4 border border-dashed border-brand-border rounded-xl bg-brand-soft hover:bg-teal-100/80 dark:hover:bg-teal-900/50 hover:border-brand transition-colors flex flex-col sm:flex-row items-center justify-center gap-3 text-center sm:text-left"
-                >
-                  <span className="min-h-[40px] px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-brand rounded-lg inline-flex items-center gap-2 shrink-0">
-                    <Upload className="w-4 h-4" />
-                    ডিভাইস থেকে অডিও যুক্ত করুন
-                  </span>
-                  <span className="text-xs text-ink-secondary">
-                    MP3, WAV, M4A বা OGG ফাইল নির্বাচন করে রিলের সাথে শুনুন
-                  </span>
-                </motion.button>
-                <p className="text-[11px] text-ink-muted">
-                  নোট: আপলোড করা অডিও কেবল আপনার ব্রাউজারেই লোকাল প্রিভিউর জন্য ব্যবহৃত হয় এবং সার্ভারে সংরক্ষণ করা হয় না।
-                </p>
-              </div>
-            )}
-
-            {audioError && (
-              <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
-                {audioError}
-              </p>
-            )}
-          </section>
           </ScrollReveal>
 
           {/* ব্যাকগ্রাউন্ড ও দৃশ্যপট */}
