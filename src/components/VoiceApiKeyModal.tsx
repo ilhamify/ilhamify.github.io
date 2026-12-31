@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 import { GEMINI_TTS_CONFIG } from '../config/ttsConfig';
-import { maskGeminiApiKey } from '../utils/geminiTts';
+import { maskGeminiApiKey, validateApiKeyInput } from '../utils/geminiTts';
 
 interface VoiceApiKeyModalProps {
   open: boolean;
@@ -48,14 +48,14 @@ export function VoiceApiKeyModal({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const trimmed = inputKey.trim();
-    if (!trimmed) {
-      setValidationError('অনুগ্রহ করে আপনার Gemini API-কি লিখুন বা পেস্ট করুন।');
+    const check = validateApiKeyInput(inputKey);
+    if (!check.valid) {
+      setValidationError(check.error);
       return;
     }
     setValidationError(null);
     setRemovedFeedback(false);
-    await onSave(trimmed);
+    await onSave(check.trimmed);
   };
 
   const handleRemove = () => {

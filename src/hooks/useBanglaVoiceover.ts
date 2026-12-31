@@ -45,6 +45,7 @@ export function useBanglaVoiceover(): VoiceoverController {
   const [generatedForText, setGeneratedForText] = useState<string>('');
   const [clearedForText, setClearedForText] = useState<string | null>(null);
 
+  const apiKeyRef = useRef<string>(apiKey);
   const audioUrlRef = useRef<string | null>(null);
   const audioBlobRef = useRef<Blob | null>(null);
   const generatedForTextRef = useRef<string>('');
@@ -53,6 +54,10 @@ export function useBanglaVoiceover(): VoiceoverController {
     text: string;
     promise: Promise<Blob | null>;
   } | null>(null);
+
+  useEffect(() => {
+    apiKeyRef.current = apiKey;
+  }, [apiKey]);
 
   useEffect(() => {
     audioUrlRef.current = audioUrl;
@@ -102,7 +107,7 @@ export function useBanglaVoiceover(): VoiceoverController {
   const runVoiceoverGeneration = useCallback(
     async (captionText: string, explicitKey?: string): Promise<Blob | null> => {
       const normalized = captionText.trim();
-      const activeKey = (explicitKey ?? apiKey).trim();
+      const activeKey = (explicitKey ?? apiKeyRef.current).trim();
 
       if (!normalized) {
         setError('ভয়েসওভার তৈরি করতে আগে ক্যাপশন লিখুন।');
@@ -141,6 +146,7 @@ export function useBanglaVoiceover(): VoiceoverController {
             voiceName: GEMINI_TTS_CONFIG.defaultVoice,
             deliveryInstruction: GEMINI_TTS_CONFIG.deliveryInstruction,
             model: GEMINI_TTS_CONFIG.model,
+            fallbackModel: GEMINI_TTS_CONFIG.fallbackModel,
             signal: controller.signal,
           });
 
@@ -193,9 +199,9 @@ export function useBanglaVoiceover(): VoiceoverController {
   );
 
   const generateVoiceover = useCallback(
-    async (captionText: string): Promise<Blob | null> => {
+    async (captionText: string, explicitKey?: string): Promise<Blob | null> => {
       try {
-        return await runVoiceoverGeneration(captionText);
+        return await runVoiceoverGeneration(captionText, explicitKey);
       } catch {
         return null;
       }
@@ -219,7 +225,7 @@ export function useBanglaVoiceover(): VoiceoverController {
         return audioBlobRef.current;
       }
 
-      if (!apiKey.trim()) {
+      if (!apiKeyRef.current.trim()) {
         return null;
       }
 
@@ -227,14 +233,15 @@ export function useBanglaVoiceover(): VoiceoverController {
         return null;
       }
 
-      return runVoiceoverGeneration(normalized);
+      return runVoiceoverGeneration(normalized, apiKeyRef.current);
     },
-    [apiKey, clearedForText, runVoiceoverGeneration]
+    [clearedForText, runVoiceoverGeneration]
   );
 
   const saveApiKey = useCallback(
     async (nextKey: string, captionToGenerate?: string) => {
       const saved = setStoredGeminiApiKey(nextKey);
+      apiKeyRef.current = saved;
       setApiKey(saved);
       setError(null);
       setApiModalOpen(false);
@@ -242,7 +249,7 @@ export function useBanglaVoiceover(): VoiceoverController {
       setPendingGenerateAfterSave(false);
 
       if (saved && shouldGenerate && captionToGenerate?.trim()) {
-        await generateVoiceover(captionToGenerate);
+        await generateVoiceover(captionToGenerate, saved);
       }
     },
     [generateVoiceover, pendingGenerateAfterSave]
@@ -254,6 +261,7 @@ export function useBanglaVoiceover(): VoiceoverController {
       abortControllerRef.current = null;
     }
     clearStoredGeminiApiKey();
+    apiKeyRef.current = '';
     setApiKey('');
     setPendingGenerateAfterSave(false);
     setError(null);
